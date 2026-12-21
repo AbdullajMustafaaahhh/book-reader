@@ -6,7 +6,7 @@
 <title>Book reader test</title>
 <meta name="claude:search" content="A test of a mobile book reader app. Books stand on wooden shelves; tapping one lifts it into a 3D view that can be dragged to rotate 360 degrees, and it opens on a wooden table with realistic page flipping. PDF books with their own covers can be added to the shelf. Like a home library or bookshelf app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=Literata:opsz,wght@7..72,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=Literata:opsz,wght@7..72,400&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--wall:#E8DFD0;--ink:#2B2420;--soft:#6E6258;--wood:#7F4F2C;--top:#B88457;--btn:rgba(30,22,16,.74)}
 *{box-sizing:border-box;min-width:0}
@@ -106,6 +106,7 @@ button{cursor:pointer}
   <div class="top">
     <div><small id="count">Loading…</small><h1>My Library</h1></div>
     <div class="tbar">
+      <button class="round light" id="vaultBtn" aria-label="Word Vault"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2B2420" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 19V5M12 7l1.2 2.5 2.8.4-2 2 .5 2.8-2.5-1.3-2.5 1.3.5-2.8-2-2 2.8-.4z"/></svg></button>
       <button class="round light" id="arrBtn" aria-label="Arrange shelf"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2B2420" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg></button>
       <button class="txtbtn" id="styleBtn" hidden>Shelf style</button>
       <button class="txtbtn" id="decoBtn" hidden>+ Add things</button>
@@ -187,6 +188,53 @@ button{cursor:pointer}
   </div>
 </section>
 
+<style>
+#vault{background:#F6F2EB;overflow-y:auto}
+.vwrap{max-width:640px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 18px 40px}
+.vtop{display:flex;align-items:center;gap:12px}
+.vtop h1{margin:0;font:600 30px/1.05 Fraunces,serif}
+.vtop small{color:var(--soft);font-size:13px}
+.vprac{margin:14px 0;background:#2B2420;color:#fff;border-radius:18px;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.vprac div{flex:1;display:flex;flex-direction:column}.vprac small{color:#CFC4B4;font-size:12px}.vprac b{font-size:16px}
+.vprac button{height:44px;padding:0 20px;border-radius:22px;border:0;background:#F2E6D0;color:#2B2420;font-weight:600}
+.vprac button:disabled{opacity:.5}
+#vChips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+#vChips button{height:36px;padding:0 14px;border-radius:18px;border:1px solid #CFC4B4;background:transparent;color:#2B2420;font-size:13px}
+#vChips button.on{background:#2B2420;color:#fff;border-color:#2B2420}
+#vSearch{width:100%;height:46px;border-radius:12px;border:1px solid #D8CEC0;padding:0 12px;font-size:16px;background:#fff;margin-bottom:12px}
+.vitem{background:#fff;border-radius:18px;padding:12px 14px;margin-bottom:10px;box-shadow:0 2px 6px rgba(80,60,40,.06)}
+.vh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.vh b{font:600 22px Fraunces,serif;margin-right:8px}.vh i{font-style:normal;font-size:12px;color:var(--soft)}
+.vu{font-size:18px;line-height:2;color:#3F5C3B;text-align:right}
+.vs{font-size:13px;line-height:1.5;color:#3A322C;background:#F6F2EB;border-radius:10px;padding:8px 10px;margin:6px 0}
+.vf{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--soft)}
+.vf span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vf button{height:34px;padding:0 12px;border-radius:17px;border:1px solid #D8CEC0;background:transparent;font-size:12px;color:#2B2420}
+.vf .st-new{background:#FFF4D6;border-color:#E8D28A}.vf .st-learning{background:#E4EEF9;border-color:#A9C3E6}.vf .st-known{background:#E4F0E0;border-color:#A8C99D}
+.vempty{color:var(--soft);font-size:14px;text-align:center;padding:30px 10px}
+.vcredit{font-size:11px;color:#8C7B6B;margin-top:20px}
+#vCard{position:fixed;inset:0;background:rgba(20,14,10,.6);z-index:30;display:grid;place-items:center;padding:20px}
+#vCard[hidden]{display:none}
+.fc{width:min(420px,100%);background:#FBF8F2;border-radius:22px;padding:24px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.fc small{color:var(--soft)}.fcw{font:600 36px Fraunces,serif}
+.fcu{font-size:24px;line-height:2;color:#3F5C3B}
+.fcbtns{display:flex;gap:10px;width:100%}
+.fcb{flex:1;height:50px;border-radius:25px;border:0;background:#EFE8DC;color:#2B2420;font-weight:600;font-size:15px}
+.fcb.main{background:#2B2420;color:#fff}
+.fcq{border:0;background:none;color:var(--soft);height:40px}
+</style>
+<section id="vault" class="screen" aria-label="Word Vault">
+  <div class="vwrap">
+    <div class="vtop"><button class="round light" id="vBack" aria-label="Back to shelf"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2B2420" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div><h1>Word Vault</h1><small id="vCount"></small></div></div>
+    <div class="vprac"><div><small>Practice</small><b id="vDue"></b></div><button type="button" id="vPractice">Start</button></div>
+    <div id="vChips"></div>
+    <input type="search" id="vSearch" placeholder="Search your words" aria-label="Search your words" autocomplete="off">
+    <div id="vList"></div>
+    <p class="vcredit">Word meanings: English Wiktionary contributors, CC BY-SA 4.0 (via the Langle en-ur pack). Sentence translation: NLLB-200 by Meta, running on this phone.</p>
+  </div>
+  <div id="vCard" hidden></div>
+</section>
+
 <section id="preview" class="screen" aria-label="Book preview">
   <button class="back" id="pvBack" aria-label="Put book back on shelf"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
   <div class="rot">Drag the book to rotate 360°</div>
@@ -244,7 +292,45 @@ button{cursor:pointer}
 .tedit span{flex:1;font-size:12px;color:#F2E6D0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:560px){#closeBook{font-size:0;gap:0;width:40px;padding:0;justify-content:center}.bar{gap:6px}.bar .t{display:none}.tedit span{display:none}}
 .chip.light{background:#F2E6D0;color:#2B2420;font-weight:600}
-#reader.tediting .bar,#reader.tediting .foot,#reader.tediting #ribbon{display:none}
+#reader.tediting .bar,#reader.tediting .foot,#reader.tediting .wl{position:absolute;inset:0}
+.wl .w{position:absolute;border-radius:2px}
+.w.hl{background:rgba(255,206,0,.42);box-shadow:0 0 0 2px rgba(255,206,0,.42);border-radius:2px}
+#flipWrap{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ur{font-family:'Noto Nastaliq Urdu',serif;direction:rtl}
+#wordPop{position:absolute;z-index:8;width:min(340px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;background:#FBF8F2;color:#2B2420;border-radius:16px;padding:12px 14px;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.wp-h{display:flex;align-items:center;gap:8px}.wp-h b{font:600 22px Fraunces,serif;flex:1;overflow:hidden;text-overflow:ellipsis}
+.say{width:40px;height:40px;flex:none;border-radius:20px;border:0;background:#E7EFE4;display:grid;place-items:center}
+.wpx{width:36px;height:36px;border-radius:18px;border:0;background:#EFE8DC;color:#2B2420;font-size:20px}
+.wp-m{margin:6px 0;font-size:13px}.wp-m div{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:2px 0;border-bottom:1px solid #EEE6D8}
+.wp-m i{font-style:normal;font-size:11px;color:#8C7B6B}.wp-m .ur{font-size:17px;line-height:2}.wp-m small,#wpTr small{color:#6E6258}
+.wp-s{font-size:12.5px;line-height:1.5;color:#5C5148;background:#F3EEE6;border-radius:10px;padding:8px;margin:6px 0}
+.wp-t{font-size:16px;line-height:2.1;color:#2F5A35}
+.wp-a{display:flex;gap:6px;margin-top:8px}.wp-a button{flex:1;height:42px;border:0;border-radius:12px;background:#EFE8DC;color:#2B2420;font-weight:600;font-size:13px}
+.wp-a .main{background:#2B2420;color:#fff}.wp-a button:disabled{background:#E4F0E0;color:#3F5C3B}
+#trMenu{position:absolute;z-index:8;right:12px;top:58px;background:#FBF8F2;border-radius:14px;padding:6px;display:flex;flex-direction:column;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+#trMenu[hidden]{display:none}
+#trMenu button{height:46px;border:0;background:transparent;text-align:left;padding:0 14px;font-size:14px;color:#2B2420;border-radius:10px}
+#trMenu button:hover{background:#EFE8DC}
+#trView{position:absolute;inset:0;z-index:7;background:inherit;display:flex;flex-direction:column}
+#trView[hidden]{display:none}
+.trbar{display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) 12px 6px}
+.trbar span{flex:1;text-align:center;font-size:13px;color:#F2E6D0}
+.trbook{flex:1;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 16px 18px rgba(20,10,0,.5));padding-bottom:12px}
+.trpg{position:relative;background:#FBF6EC;overflow:hidden;color:#2B2420}
+.trpg.en{border-radius:4px 0 0 4px;background:linear-gradient(90deg,#F3EBDA,#FBF6EC 8%,#FBF6EC 82%,#E6DAC3)}
+.trpg.ur{border-radius:0 4px 4px 0;background:linear-gradient(270deg,#EFF3E8,#F8FAF3 8%,#F8FAF3 82%,#DCE3D2)}
+.trpg.en img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
+.trtx{position:absolute;inset:8% 9% 11%;overflow:auto;font:400 13px/1.6 Literata,serif}.trtx p{margin:0 0 .7em;text-indent:1.2em}
+.urh{text-align:center;font:600 13px 'Noto Nastaliq Urdu',serif;color:#4A6646;padding-top:5%}
+.urbody{position:absolute;inset:11% 8% 11%;overflow:auto;font:400 var(--ufs,15px)/2.15 'Noto Nastaliq Urdu',serif;text-align:justify}
+.urbody p{margin:0 0 .6em}
+.urwait{font:13px Inter,sans-serif;color:#6E6258;direction:ltr;text-align:left}
+.trno{position:absolute;left:0;right:0;bottom:3.5%;text-align:center;font:11px Inter,sans-serif;color:#8C7B6B}
+.trgate{direction:ltr;text-align:left;font-family:Inter,sans-serif;background:#fff;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 8px rgba(0,0,0,.08);margin:6px 0}
+.trgate b{font-size:14px}.trgate small{font-size:12px;color:#5C5148;line-height:1.4}
+.trgate button{height:42px;border:0;border-radius:12px;background:#2B2420;color:#fff;font-weight:600}
+.bar2{height:8px;border-radius:4px;background:#EDE6DA;overflow:hidden}.bar2 i{display:block;height:100%;background:#5E7A5A;transition:width .3s}
+#ribbon{display:none}
 #reader.tediting .tedit{display:flex}
 #reader.tediting #host{pointer-events:none;opacity:.55}
 #reader.tediting #tlayer{z-index:3}
@@ -287,6 +373,7 @@ button{cursor:pointer}
   <div class="bar">
     <button class="chip" id="closeBook"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h12a2 2 0 012 2v16H7a2 2 0 01-2-2z"/><path d="M5 17a2 2 0 012-2h12"/></svg>Close book</button>
     <div class="t" id="rdTitle"></div>
+    <button class="chip" id="trBtn" aria-label="Translate to Urdu" style="font-family:'Noto Nastaliq Urdu',serif;font-size:13px;padding:0 12px">اردو</button>
     <button class="chip sq" id="bmBtn" aria-label="Bookmark this page" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-5-6 5z"/></svg></button>
     <button class="chip sq" id="bmList" aria-label="Show bookmarks"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
     <button class="chip sq" id="zOut" aria-label="Zoom out">−</button>
@@ -312,6 +399,12 @@ button{cursor:pointer}
     <button class="chip" id="prevBtn" aria-label="Previous page">‹ Prev</button>
     <span id="pgNum"></span>
     <button class="chip" id="nextBtn" aria-label="Next page">Next ›</button>
+  </div>
+  <div id="wordPop" hidden></div>
+  <div id="trMenu" hidden><button type="button" data-tm="page">Translate full page</button><button type="button" data-tm="some">Translate some (one sentence)</button></div>
+  <div id="trView" hidden>
+    <div class="trbar"><button class="chip" id="trExit">✕ Exit translation</button><span id="trLabel"></span><button class="chip sq" id="trPrev" aria-label="Previous page">‹</button><button class="chip sq" id="trNext" aria-label="Next page">›</button></div>
+    <div class="trbook" id="trBook"><div class="trpg en" id="trEn"></div><div class="trpg ur" id="trUr" lang="ur" dir="rtl"></div></div>
   </div>
   <div id="ribbon" hidden></div>
   <div id="toast" hidden></div>
@@ -474,7 +567,7 @@ function renderShelf(){
 const findItem = key => { for(let s=0;s<layout.shelves.length;s++){ const i=layout.shelves[s].findIndex(it=>it.key===key); if(i>=0) return {s,i,it:layout.shelves[s][i]}; } return null; };
 
 /* ---------- edit mode: select, tools, drag ---------- */
-function setEditing(on, key=null){ editing=on; selKey=key; $('arrBtn').hidden=on; $('doneBtn').hidden=!on; $('decoBtn').hidden=!on; $('styleBtn').hidden=!on; $('shelfHint').textContent = on ? 'Drag things to move them. Tap one for options.' : 'Tap a book to pick it up. Press and hold to arrange.'; renderShelf(); }
+function setEditing(on, key=null){ editing=on; selKey=key; $('arrBtn').hidden=on; $('vaultBtn').hidden=on; $('doneBtn').hidden=!on; $('decoBtn').hidden=!on; $('styleBtn').hidden=!on; $('shelfHint').textContent = on ? 'Drag things to move them. Tap one for options.' : 'Tap a book to pick it up. Press and hold to arrange.'; renderShelf(); }
 function renderTools(){
   const f = editing && selKey && findItem(selKey), t=$('tools');
   if(!f){ t.hidden=true; return; }
@@ -692,11 +785,17 @@ $('addForm').addEventListener('submit', async e=>{
 });
 
 /* ---------- reader ---------- */
+let htmlPages=[];
 let flip=null, pages=[], pageAR=1.45, zoom=1, rtl=false, pageUrls=[], curPw=0, landNow=true;
 const isRtl = b => !!b.rtl;
 function pagesHTML(b){
   const out=[`<div class="pg cov" data-density="hard"><div class="gen" style="background:${b.c};color:${b.k}"><hr><b>${esc(b.title)}</b><i>${esc(b.author||'')}</i></div></div>`];
-  b.text.forEach((pg,i)=>out.push(`<div class="pg"><div class="tx">${pg[0]?`<h3>${esc(pg[0])}</h3>`:''}${pg.slice(1).map(p=>`<p>${esc(p)}</p>`).join('')}</div><div class="no">${i+1}</div></div>`));
+  htmlPages=[];
+  b.text.forEach((pg,i)=>{
+    const L=i+1, rec={words:[], paras:[]}; htmlPages[L]=rec;
+    const paras=pg.slice(1).map(p=>{ const st=rec.words.length; const sp=p.split(/\s+/).filter(Boolean).map(w=>{ const k=rec.words.length; rec.words.push(w); return `<span class="w" data-h="${L}" data-i="${k}">${esc(w)}</span>`; }).join(' '); rec.paras.push([st, rec.words.length-1]); return `<p>${sp}</p>`; }).join('');
+    out.push(`<div class="pg"><div class="tx">${pg[0]?`<h3>${esc(pg[0])}</h3>`:''}${paras}</div><div class="no">${i+1}</div></div>`);
+  });
   if(out.length%2) out.push(`<div class="pg"><div class="tx"></div></div>`);
   out.push(`<div class="pg cov" data-density="hard"><div class="gen" style="background:${b.c};color:${b.k}"></div></div>`);
   return out;
@@ -721,7 +820,7 @@ function buildFlip(startLogical){
   wrap.style.setProperty('--fs', (pw*0.062).toFixed(2) + 'px');
   wrap.style.transition='none';
   const holder=document.createElement('div'); holder.innerHTML=(rtl?[...pages].reverse():pages).join('');
-  flip = new St.PageFlip(el,{width:pw,height:ph,size:'fixed',showCover:true,usePortrait:!landscape,maxShadowOpacity:.55,flippingTime:750,mobileScrollSupport:false,startPage:toPhys(startLogical||0),drawShadow:true});
+  flip = new St.PageFlip(el,{width:pw,height:ph,size:'fixed',showCover:true,usePortrait:!landscape,maxShadowOpacity:.55,flippingTime:750,mobileScrollSupport:false,disableFlipByClick:true,startPage:toPhys(startLogical||0),drawShadow:true});
   flip.loadFromHTML([...holder.children]);
   if(lazy) for(const n of lazy.imgs.keys()) fillPdf(n);
   const sl=document.createElement('div'), sr=document.createElement('div'); sl.className='edge el'; sr.className='edge er'; wrap.append(sl,sr);
@@ -755,7 +854,7 @@ function updBm(){
   if(on){ const r=$('flipWrap').getBoundingClientRect(), hr=$('reader').getBoundingClientRect(); rb.style.left=(r.left-hr.left + r.width*(rtl?0.1:0.86))+'px'; rb.style.top=(r.top-hr.top-6)+'px'; }
   rb.hidden=!on;
 }
-function onFlip(){ centerClosed(); updNum(); wantAround(curL()); edges(); if(bm){ bm.last=curL(); clearTimeout(bmT); bmT=setTimeout(()=>metaPut(bm),400); } setTimeout(updBm, 600); updBm(); }
+function onFlip(){ if($('wordPop')&&!$('wordPop').hidden) closePop(); centerClosed(); updNum(); wantAround(curL()); edges(); if(bm){ bm.last=curL(); clearTimeout(bmT); bmT=setTimeout(()=>metaPut(bm),400); } setTimeout(updBm, 600); updBm(); }
 function toast(t){ const el=$('toast'); el.textContent=t; el.hidden=false; clearTimeout(el._t); el._t=setTimeout(()=>el.hidden=true,2200); }
 $('bmBtn').onclick = () => { if(!flip||!bm) return; const v=visibleMark(); if(v!==null){ bm.marks=bm.marks.filter(m=>m!==v); toast('Bookmark removed'); } else { bm.marks.push(curL()); bm.marks.sort((a,b)=>a-b); toast('Bookmarked · '+labelFor(curL())); } metaPut(bm); updBm(); if(!$('marks').hidden) showMarks(); };
 function showMarks(){
@@ -788,7 +887,8 @@ const canvasURL = cv => new Promise(r=>cv.toBlob(bl=>{ const u=URL.createObjectU
 /* ---- PDF pages are drawn only when they are near the page you are reading ---- */
 let lazy=null, docCache=null;
 const pdfOfLogical = l => { if(!lazy) return 0; if(l===0 && !coverURL(cur)) return 1; const n = l - 1 + lazy.first; return (l>0 && n<=lazy.total) ? n : 0; };
-function fillPdf(n){ const u=lazy&&lazy.imgs.get(n); if(!u) return; $('flipWrap').querySelectorAll(`[data-pdf="${n}"]`).forEach(el=>{ if(!el.querySelector('img')) el.innerHTML=`<img src="${u}" alt="">`; }); }
+function wordLayer(n){ const t=lazy&&lazy.text.get(n); if(!t||!t.words.length) return ''; return `<div class="wl">${t.words.map((w,i)=>`<span class="w" data-n="${n}" data-i="${i}" style="left:${(w.l*100).toFixed(2)}%;top:${(w.tp*100).toFixed(2)}%;width:${(w.w*100).toFixed(2)}%;height:${(w.h*100).toFixed(2)}%"></span>`).join('')}</div>`; }
+function fillPdf(n, force){ const u=lazy&&lazy.imgs.get(n); if(!u) return; $('flipWrap').querySelectorAll(`[data-pdf="${n}"]`).forEach(el=>{ if(force || !el.querySelector('img')) el.innerHTML=`<img src="${u}" alt="">`+wordLayer(n); }); }
 function wantAround(l){
   if(!lazy) return;
   const order=[0,1,2,3,-1,-2,4,5,6,-3]; lazy.want = order.map(d=>pdfOfLogical(l+d)).filter(n=>n && !lazy.imgs.has(n));
@@ -798,7 +898,7 @@ function wantAround(l){
 async function pump(){
   if(!lazy || lazy.busy) return; const L=lazy, n=L.want.shift(); if(!n) return;
   L.busy=true;
-  try{ const cv=await renderPage(L.doc,n,L.tH); const u=await new Promise(r=>cv.toBlob(bl=>r(URL.createObjectURL(bl)),'image/jpeg',.85)); if(lazy===L){ L.imgs.set(n,u); fillPdf(n); } else URL.revokeObjectURL(u); }catch(e){}
+  try{ if(!L.text.has(n)) L.text.set(n, await pdfWords(L.doc,n)); const cv=await renderPage(L.doc,n,L.tH); const u=await new Promise(r=>cv.toBlob(bl=>r(URL.createObjectURL(bl)),'image/jpeg',.85)); if(lazy===L){ L.imgs.set(n,u); fillPdf(n); } else URL.revokeObjectURL(u); }catch(e){}
   L.busy=false; if(lazy===L) pump();
 }
 const imgPage = (src, cover) => `<div class="pg pim${cover?' cov':''}"${cover?' data-density="hard"':''}><img src="${src}" alt=""></div>`;
@@ -820,7 +920,7 @@ $('readBtn').onclick = async () => {
       if(b.pages!==total){ b.pages=total; dbPut(b); }
       const v=(await doc.getPage(1)).getViewport({scale:1}); pageAR=v.height/v.width;
       const first = b.userCover ? 1 : 2;           /* PDF page shown as logical page 1 */
-      lazy={doc, first, total, imgs:new Map(), busy:false, want:[], tH:Math.round(Math.min(1800, innerHeight*1.4*Math.min(2,devicePixelRatio||1)))};
+      lazy={doc, first, total, imgs:new Map(), text:(docCache.text||(docCache.text=new Map())), busy:false, want:[], tH:Math.round(Math.min(1800, innerHeight*1.4*Math.min(2,devicePixelRatio||1)))};
       const cu=coverURL(b);
       pages.push(cu ? imgPage(cu,true) : `<div class="pg pim cov" data-density="hard" data-pdf="1"><div class="pgload">Cover</div></div>`);
       for(let n=first;n<=total;n++) pages.push(`<div class="pg pim" data-pdf="${n}"><div class="pgload">${n}</div></div>`);
@@ -830,7 +930,7 @@ $('readBtn').onclick = async () => {
     }catch(err){ $('loadTx').textContent='Could not open: '+err.message; }
   } else { pageAR=1.5; pages=pagesHTML(b); buildFlip(Math.min(startL, pages.length-1)); resumeMsg(); }
 };
-$('closeBook').onclick = () => { setTEdit(false); $('reader').classList.remove('bookonly'); if(lazy){ for(const u of lazy.imgs.values()) URL.revokeObjectURL(u); lazy=null; } if(bm){ bm.last=curL(); metaPut(bm); } $('ribbon').hidden=true; $('marks').hidden=true; if(flip){ try{flip.destroy();}catch(e){} flip=null; } $('flipWrap').innerHTML=''; $('flipWrap').style.transform='none'; freeUrls(); if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); show('preview'); };
+$('closeBook').onclick = () => { closePop(); $('trMenu').hidden=true; $('trView').hidden=true; trTok++; setTEdit(false); $('reader').classList.remove('bookonly'); if(lazy){ for(const u of lazy.imgs.values()) URL.revokeObjectURL(u); lazy=null; } if(bm){ bm.last=curL(); metaPut(bm); } $('ribbon').hidden=true; $('marks').hidden=true; if(flip){ try{flip.destroy();}catch(e){} flip=null; } $('flipWrap').innerHTML=''; $('flipWrap').style.transform='none'; freeUrls(); if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); show('preview'); };
 $('prevBtn').onclick = () => flip && flip.flipPrev();
 $('nextBtn').onclick = () => flip && flip.flipNext();
 const curLogical = () => flip ? toLogi(flip.getCurrentPageIndex()) : 0;
@@ -838,6 +938,302 @@ $('zIn').onclick = () => { if(!flip) return; zoom=Math.min(3,+(zoom+.4).toFixed(
 $('zOut').onclick = () => { if(!flip) return; zoom=Math.max(1,+(zoom-.4).toFixed(2)); buildFlip(curLogical()); };
 let rt=0; addEventListener('resize', ()=>{ clearTimeout(rt); rt=setTimeout(()=>{ if($('reader').classList.contains('on')){ renderTable(); if(flip) buildFlip(curLogical()); } },250); });
 addEventListener('keydown', e=>{ if(!$('reader').classList.contains('on')||!flip) return; if(e.key==='ArrowRight') flip.flipNext(); if(e.key==='ArrowLeft') flip.flipPrev(); /* arrows follow the screen, so they suit both directions */ });
+
+/* ---------- dictionary (offline, Wiktionary data) ---------- */
+let DICT=null, dictP=null;
+function loadDict(){ if(DICT) return Promise.resolve(DICT); if(!dictP) dictP=fetch('dict-en-ur.json').then(r=>{ if(!r.ok) throw 0; return r.json(); }).then(d=>DICT=d).catch(()=>{ dictP=null; return null; }); return dictP; }
+function lemmas(raw){
+  const w=String(raw).toLowerCase().replace(/[’']s$/,'').replace(/[^a-z'\- ]/g,'').replace(/^[-']+|[-']+$/g,'');
+  const c=[w], add=x=>{ if(x && x.length>1 && !c.includes(x)) c.push(x); };
+  if(w.endsWith('ies')||w.endsWith('ied')) add(w.slice(0,-3)+'y');
+  if(w.endsWith('es')) add(w.slice(0,-2));
+  if(w.endsWith('s')) add(w.slice(0,-1));
+  if(w.endsWith('ed')){ add(w.slice(0,-2)); add(w.slice(0,-1)); if(/(.)\1ed$/.test(w)) add(w.slice(0,-3)); }
+  if(w.endsWith('ing')){ add(w.slice(0,-3)); add(w.slice(0,-3)+'e'); if(/(.)\1ing$/.test(w)) add(w.slice(0,-4)); }
+  if(w.endsWith('ily')) add(w.slice(0,-3)+'y');
+  if(w.endsWith('ly')) add(w.slice(0,-2));
+  if(w.endsWith('er')){ add(w.slice(0,-2)); add(w.slice(0,-1)); }
+  if(w.endsWith('est')){ add(w.slice(0,-3)); add(w.slice(0,-2)); }
+  if(w.endsWith('ness')) add(w.slice(0,-4));
+  return c;
+}
+async function lookup(raw){ const d=await loadDict(); if(!d) return {failed:true}; for(const k of lemmas(raw)){ if(d[k]) return {key:k, senses:d[k][0]}; } return null; }
+function speak(t){ try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang='en-US'; u.rate=.85; speechSynthesis.speak(u); }catch(e){ toast('Sound is not available on this device'); } }
+const sayIcon='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3F5C3B" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></svg>';
+
+/* ---------- words and sentences on a page ---------- */
+const measureCtx=document.createElement('canvas').getContext('2d');
+async function pdfWords(doc,n){
+  const page=await doc.getPage(n), vp=page.getViewport({scale:1}), tc=await page.getTextContent(), out=[];
+  for(const it of tc.items){
+    if(!it.str || !it.str.trim()) continue;
+    const t=pdfLib.Util.transform(vp.transform, it.transform), fh=Math.hypot(t[2],t[3]); if(fh<2) continue;
+    const width=(it.width||0)*vp.scale; let x=t[4]; const base=t[5];
+    measureCtx.font=`${fh}px serif`; const total=measureCtx.measureText(it.str).width||1, k=width>0?width/total:1;
+    for(const part of it.str.split(/(\s+)/)){
+      if(!part) continue; const pw=measureCtx.measureText(part).width*k;
+      if(part.trim()) out.push({t:part, l:x/vp.width, tp:(base-fh*.88)/vp.height, w:pw/vp.width, h:(fh*1.12)/vp.height});
+      x+=pw;
+    }
+  }
+  return {words:out};
+}
+function pdfParas(rec){
+  const W=rec.words, paras=[]; if(!W.length) return paras; let st=0;
+  for(let i=1;i<W.length;i++){
+    const a=W[i-1], b=W[i];
+    const gap = b.tp - a.tp > Math.max(a.h,b.h)*1.75;
+    if(a.pe || gap){ paras.push([st,i-1]); st=i; }
+  }
+  paras.push([st,W.length-1]); return paras;
+}
+const ABBR=/^(mr|mrs|ms|dr|st|jr|sr|vs|etc|no|mt|prof|gen|col|capt|lt|sgt)\.$/i;
+const isEnd = w => /[.!?]["”’')\]]*$/.test(w) && !ABBR.test(w.replace(/["”’')\]]+$/,''));
+function sentenceAt(words, i){ let a=i, b=i; while(a>0 && !isEnd(words[a-1])) a--; while(b<words.length-1 && !isEnd(words[b])) b++; return [a,b]; }
+function splitSentences(words, s, e){ const out=[]; let a=s; for(let i=s;i<=e;i++){ if(isEnd(words[i]) || i===e){ out.push(words.slice(a,i+1).join(' ')); a=i+1; } } return out; }
+/* the text of one logical page: { words:[strings], paras:[[s,e]], kind } or null */
+function pageText(L){
+  if(!cur) return null;
+  if(!cur.pdf){ const h=htmlPages[L]; return h ? {words:h.words, paras:h.paras, kind:'html'} : null; }
+  const n=pdfOfLogical(L), rec=n && lazy && lazy.text.get(n); if(!rec) return null;
+  return {words:rec.words.map(w=>w.t), paras:pdfParas(rec), kind:'pdf', n, ocr:rec.ocr};
+}
+
+/* ---------- reading scanned pages (OCR) ---------- */
+let ocrP=null, tessW=null;
+function loadTess(){ if(window.Tesseract) return Promise.resolve(); if(!ocrP) ocrP=new Promise((res,rej)=>{ const sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js'; sc.onload=res; sc.onerror=()=>{ ocrP=null; rej(new Error('the page reader could not load')); }; document.head.appendChild(sc); }); return ocrP; }
+async function ocrPdfPage(n){
+  await loadTess(); if(!tessW) tessW=await Tesseract.createWorker('eng');
+  const cv=await renderPage(lazy.doc,n,2000), {data}=await tessW.recognize(cv,{},{blocks:true}), words=[];
+  for(const b of data.blocks||[]) for(const p of b.paragraphs||[]){
+    for(const l of p.lines||[]) for(const w of l.words||[]){ if(!w.text||!w.text.trim()) continue; const bb=w.bbox; words.push({t:w.text, l:bb.x0/cv.width, tp:bb.y0/cv.height, w:(bb.x1-bb.x0)/cv.width, h:(bb.y1-bb.y0)/cv.height}); }
+    if(words.length) words[words.length-1].pe=true;
+  }
+  const rec={words, ocr:true}; lazy.text.set(n,rec); fillPdf(n,true); return rec;
+}
+
+/* ---------- on-device Urdu translator (NLLB-200, downloaded once) ---------- */
+const TR={state:'idle', worker:null, waits:new Map(), id:0, files:{}, ready:null, err:''};
+let trFlag=false; try{ trFlag=localStorage.getItem('urduTranslatorReady')==='1'; }catch(e){}
+function trProgress(){ let a=0,b=0; for(const f of Object.values(TR.files)){ a+=f.loaded||0; b+=f.total||0; } return b ? {pct:Math.round(a/b*100), mb:Math.round(b/1048576)} : {pct:0, mb:0}; }
+function loadTranslator(){
+  if(TR.ready) return TR.ready;
+  TR.state='loading'; TR.err=''; TR.files={};
+  TR.ready=new Promise((res,rej)=>{
+    const code=`import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js';
+env.allowLocalModels=false;
+let tr=null;
+self.onmessage=async e=>{ const m=e.data;
+  if(m.type==='load'){ try{ tr=await pipeline('translation','Xenova/nllb-200-distilled-600M',{dtype:'q8', progress_callback:p=>self.postMessage({type:'progress',p:{status:p.status,file:p.file,loaded:p.loaded,total:p.total}})}); self.postMessage({type:'ready'}); }catch(err){ self.postMessage({type:'fail',msg:String(err&&err.message||err)}); } }
+  if(m.type==='tr'){ try{ const out=[]; for(const t of m.texts){ const r=await tr(t,{src_lang:'eng_Latn',tgt_lang:'urd_Arab',max_new_tokens:300}); out.push(r[0].translation_text); } self.postMessage({type:'done',id:m.id,out}); }catch(err){ self.postMessage({type:'err',id:m.id,msg:String(err&&err.message||err)}); } }
+};`;
+    let w;
+    try{ w=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})),{type:'module'}); }catch(e){ TR.state='failed'; TR.err='this browser cannot run the translator'; TR.ready=null; rej(new Error(TR.err)); return; }
+    TR.worker=w;
+    w.onmessage=e=>{ const m=e.data;
+      if(m.type==='progress'){ if(m.p.file && m.p.total) TR.files[m.p.file]={loaded:m.p.loaded,total:m.p.total}; trUpdateUI(); }
+      if(m.type==='ready'){ TR.state='ready'; try{ localStorage.setItem('urduTranslatorReady','1'); }catch(e){} trFlag=true; trUpdateUI(); res(); }
+      if(m.type==='fail'){ TR.state='failed'; TR.err=m.msg; TR.ready=null; w.terminate(); TR.worker=null; trUpdateUI(); rej(new Error(m.msg)); }
+      if(m.type==='done'||m.type==='err'){ const cb=TR.waits.get(m.id); TR.waits.delete(m.id); if(cb) m.type==='done'?cb.res(m.out):cb.rej(new Error(m.msg)); }
+    };
+    w.onerror=()=>{ TR.state='failed'; TR.err='the translator could not start here (it needs the installed app link and internet the first time)'; TR.ready=null; TR.worker=null; trUpdateUI(); rej(new Error(TR.err)); };
+    w.postMessage({type:'load'});
+  });
+  TR.ready.catch(()=>{});
+  return TR.ready;
+}
+async function translate(texts){ await loadTranslator(); const id=++TR.id; return new Promise((res,rej)=>{ TR.waits.set(id,{res,rej}); TR.worker.postMessage({type:'tr',id,texts}); }); }
+/* small card shown wherever translation is needed but the translator is not on the phone yet */
+function trGateHTML(){
+  if(TR.state==='loading'){ const p=trProgress(); return `<div class="trgate"><b>${trFlag?'Getting the translator ready…':'Downloading the Urdu translator…'}</b><div class="bar2"><i style="width:${p.pct}%"></i></div><small>${p.mb?`${p.pct}% of ${p.mb} MB`:'Starting…'} · keep this screen open</small></div>`; }
+  if(TR.state==='failed') return `<div class="trgate"><b>Translator could not load</b><small>${esc(TR.err)}</small><button type="button" class="trdl">Try again</button></div>`;
+  return `<div class="trgate"><b>Urdu translator</b><small>Download it once (about 900 MB, Wi-Fi is best). After that it translates on this phone, even without internet.</small><button type="button" class="trdl">Download translator</button></div>`;
+}
+let trUIhook=null;
+function trUpdateUI(){ document.querySelectorAll('.trgate-slot').forEach(el=>el.innerHTML = TR.state==='ready' ? '' : trGateHTML()); if(TR.state==='ready' && trUIhook) { const f=trUIhook; trUIhook=null; f(); } }
+document.addEventListener('click', e=>{ if(e.target.closest('.trdl')){ loadTranslator().catch(()=>{}); trUpdateUI(); } });
+
+/* ---------- Word Vault data ---------- */
+let vault=null;
+const getVault = () => vault || (vault = metaGet('vault') || {id:'vault', words:[]});
+const saveVault = () => metaPut(getVault());
+const vaultKey = w => (lemmas(w)[0]||String(w).toLowerCase());
+
+/* ---------- press and hold a word ---------- */
+let popWord=null;
+function clearHL(){ document.querySelectorAll('.w.hl').forEach(x=>x.classList.remove('hl')); }
+function closePop(){ $('wordPop').hidden=true; clearHL(); popWord=null; }
+function placePop(rect){
+  const pop=$('wordPop'), R=$('reader').getBoundingClientRect(); pop.hidden=false;
+  const pw=pop.offsetWidth, ph=pop.offsetHeight;
+  let x=Math.min(Math.max(10, rect.left-R.left + rect.width/2 - pw/2), R.width-pw-10);
+  let y=rect.bottom-R.top+10; if(y+ph > R.height-10) y=Math.max(10, rect.top-R.top-ph-10);
+  pop.style.left=x+'px'; pop.style.top=y+'px';
+}
+async function openWord(span){
+  clearHL(); span.classList.add('hl');
+  const isPdf = span.dataset.n!=null, i=+span.dataset.i;
+  let words, L;
+  if(isPdf){ const n=+span.dataset.n; words=lazy.text.get(n).words.map(w=>w.t); L = n - lazy.first + 1; }
+  else { L=+span.dataset.h; words=htmlPages[L].words; }
+  const raw=words[i].replace(/^[^A-Za-z]+|[^A-Za-z'’-]+$/g,'') || words[i];
+  const [a,b]=sentenceAt(words,i), sentence=words.slice(a,b+1).join(' ');
+  const shown=words.slice(a,b+1).map((w,k)=>a+k===i?`<b>${esc(w)}</b>`:esc(w)).join(' ');
+  popWord={raw, sentence, L, rect:span.getBoundingClientRect(), info:null};
+  const saved=getVault().words.some(x=>x.key===vaultKey(raw));
+  $('wordPop').innerHTML=`<div class="wp-h"><b>${esc(raw)}</b><button type="button" class="say" data-wp="say" aria-label="Hear how to say it">${sayIcon}</button><button type="button" class="wpx" data-wp="close" aria-label="Close">×</button></div>
+    <div class="wp-m" id="wpM"><small>Finding the meaning…</small></div>
+    <div class="wp-s">${shown}</div>
+    <div id="wpTr"></div>
+    <div class="wp-a"><button type="button" data-wp="tr">Translate sentence</button><button type="button" class="main" data-wp="save"${saved?' disabled':''}>${saved?'In Word Vault ✓':'+ Word Vault'}</button></div>`;
+  placePop(popWord.rect);
+  const info=await lookup(raw); if(!popWord || popWord.raw!==raw) return; popWord.info=info;
+  $('wpM').innerHTML = info && info.senses ? info.senses.slice(0,3).map(s=>`<div><i>${esc(s[0])}</i><span class="ur" lang="ur">${esc(s[1])}</span></div>`).join('') + (info.key!==raw.toLowerCase()?`<small>from “${esc(info.key)}”</small>`:'')
+    : info && info.failed ? '<small>The dictionary could not load. Check the internet once and try again.</small>' : '<small>This word is not in the dictionary. Tap “Translate sentence” to see it in Urdu.</small>';
+  placePop(popWord.rect);
+}
+$('wordPop').addEventListener('click', async e=>{
+  const a=e.target.closest('[data-wp]')?.dataset.wp; if(!a||!popWord) return;
+  if(a==='close') return closePop();
+  if(a==='say') return speak(popWord.raw);
+  if(a==='save'){
+    const v=getVault(), info=popWord.info, key=vaultKey(popWord.raw);
+    if(!v.words.some(x=>x.key===key)){ v.words.unshift({key, word:popWord.raw, lemma:info&&info.key||key, pos:info&&info.senses?info.senses[0][0]:'', urdu:info&&info.senses?info.senses.slice(0,2).map(s=>s[1]).join('، '):'', sentence:popWord.sentence, book:cur?cur.title:'', bookId:cur?cur.id:'', page:'Page '+(cur&&cur.pdf?pdfOfLogical(popWord.L):popWord.L), added:Date.now(), status:'new'}); saveVault(); }
+    const btn=e.target.closest('[data-wp]'); btn.textContent='In Word Vault ✓'; btn.disabled=true; toast('Saved to Word Vault');
+  }
+  if(a==='tr'){
+    const slot=$('wpTr'); const go=async()=>{ slot.innerHTML='<small>Translating…</small>'; placePop(popWord.rect); try{ const [u]=await translate([popWord.sentence]); slot.innerHTML=`<div class="wp-t ur" lang="ur">${esc(u)}</div>`; if(popWord.info===null && $('wordPop').querySelector('[data-wp=save]:not([disabled])')) popWord.sentenceUr=u; }catch(err){ slot.innerHTML=`<small>Could not translate: ${esc(err.message)}</small>`; } placePop(popWord.rect); };
+    if(TR.state==='ready' || trFlag){ go(); return; }
+    slot.innerHTML='<div class="trgate-slot"></div>'; trUIhook=go; trUpdateUI(); placePop(popWord.rect);
+  }
+});
+{ let t=0, st=null;
+  const fw=$('flipWrap');
+  fw.addEventListener('pointerdown', e=>{
+    if(e.button>0) return; clearTimeout(t); st={x:e.clientX,y:e.clientY};
+    const span=e.target.closest('.w'), pg=e.target.closest('[data-pdf]');
+    t=setTimeout(async ()=>{
+      st=null; navigator.vibrate?.(12); if(flip){ flip.isUserTouch=false; flip.isUserMove=false; }
+      if(span) return openWord(span);
+      if(pg && lazy && cur && !cur.rtl){ const n=+pg.dataset.pdf, rec=lazy.text.get(n);
+        if(rec && !rec.words.length && !rec.ocr){ toast('Reading this scanned page…'); try{ await ocrPdfPage(n); toast('Done. Press and hold a word.'); }catch(err){ toast('Could not read this page: '+err.message); } } }
+    }, 480);
+  }, true);
+  addEventListener('pointermove', e=>{ if(st && Math.hypot(e.clientX-st.x, e.clientY-st.y)>8){ clearTimeout(t); st=null; } });
+  addEventListener('pointerup', ()=>{ clearTimeout(t); st=null; });
+  $('reader').addEventListener('pointerdown', e=>{ if(!$('wordPop').hidden && !e.target.closest('#wordPop') && !e.target.closest('.w')) closePop(); });
+}
+
+/* ---------- translate menu and side-by-side page ---------- */
+$('trBtn').onclick = () => { if(cur && cur.rtl){ toast('Translation is for English books'); return; } $('trMenu').hidden = !$('trMenu').hidden; };
+$('trMenu').addEventListener('click', e=>{
+  const m=e.target.closest('[data-tm]')?.dataset.tm; if(!m) return; $('trMenu').hidden=true;
+  if(m==='some') toast('Press and hold any word, then tap “Translate sentence”');
+  if(m==='page') openTrView(Math.max(1, curL()));
+});
+let trL=1, trTok=0;
+const lastContent = () => pages.length-2;
+function openTrView(L){ closePop(); trL=Math.min(Math.max(1,L), lastContent()); $('trView').hidden=false; renderTr(); }
+$('trExit').onclick = () => { $('trView').hidden=true; trTok++; if(flip){ try{ flip.turnToPage(Math.min(pages.length-1,toPhys(trL))); onFlip(); }catch(e){} } };
+$('trPrev').onclick = () => { if(trL>1){ trL--; renderTr(); } };
+$('trNext').onclick = () => { if(trL<lastContent()){ trL++; renderTr(); } };
+function trLayout(){
+  const v=$('trView').getBoundingClientRect(), land=v.width>v.height, en=$('trEn'), ur=$('trUr');
+  let w,h; if(land){ h=v.height-80; w=h/pageAR; if(w*2>v.width-24){ w=(v.width-24)/2; h=w*pageAR; } } else { w=Math.min(v.width-24, (v.height-90)/2/pageAR*1.0); h=(v.height-90)/2; }
+  for(const el of [en,ur]){ el.style.width=Math.round(w)+'px'; el.style.height=Math.round(h)+'px'; }
+  $('trBook').style.flexDirection = land ? 'row' : 'column';
+  ur.style.setProperty('--ufs', Math.max(12, w*0.045).toFixed(1)+'px');
+}
+async function renderTr(){
+  const tok=++trTok, L=trL, en=$('trEn'), ur=$('trUr');
+  trLayout();
+  const num = cur.pdf ? pdfOfLogical(L) : L;
+  $('trLabel').textContent = `Page ${num}${cur.pdf&&cur.pages?` of ${cur.pages}`:''}`;
+  /* left page: the original */
+  if(cur.pdf){
+    const n=pdfOfLogical(L); en.innerHTML=`<div class="pgload">${n}</div><span class="trno">${n}</span>`;
+    let u=lazy.imgs.get(n); if(!u){ const cv=await renderPage(lazy.doc,n,lazy.tH); u=await new Promise(r=>cv.toBlob(bl=>r(URL.createObjectURL(bl)),'image/jpeg',.85)); lazy.imgs.set(n,u); }
+    if(tok!==trTok) return; en.innerHTML=`<img src="${u}" alt=""><span class="trno">${n}</span>`;
+    if(!lazy.text.has(n)) lazy.text.set(n, await pdfWords(lazy.doc,n));
+  } else {
+    const h=htmlPages[L]; en.innerHTML=`<div class="trtx">${h?h.paras.map(([s,e])=>`<p>${esc(h.words.slice(s,e+1).join(' '))}</p>`).join(''):''}</div><span class="trno">${L}</span>`;
+  }
+  /* right page: Urdu */
+  ur.innerHTML=`<div class="urh">اردو ترجمہ</div><div class="urbody" id="urBody"></div><span class="trno">${num}</span>`;
+  const body=$('urBody');
+  let pt=pageText(L);
+  if(pt && pt.kind==='pdf' && !pt.words.length){
+    body.innerHTML='<p class="urwait" dir="ltr">This page is a picture. Reading the words on it…</p>';
+    try{ await ocrPdfPage(pt.n); }catch(err){ if(tok===trTok) body.innerHTML=`<p class="urwait" dir="ltr">Could not read this scanned page: ${esc(err.message)}</p>`; return; }
+    if(tok!==trTok) return; pt=pageText(L);
+  }
+  if(!pt || !pt.words.length){ body.innerHTML='<p class="urwait" dir="ltr">No text on this page.</p>'; return; }
+  const ck='tr:'+cur.id+':'+L, cached=metaGet(ck);
+  const paras=pt.paras.map(([s,e])=>splitSentences(pt.words,s,e));
+  if(cached && cached.paras){ body.innerHTML=cached.paras.map(p=>`<p>${esc(p.join(' '))}</p>`).join(''); return; }
+  const run=async()=>{
+    if(tok!==trTok) return;
+    body.innerHTML=paras.map((p,i)=>`<p data-p="${i}"><span class="urwait" dir="ltr">…</span></p>`).join('');
+    const result=[];
+    for(let i=0;i<paras.length;i++){
+      const out=[];
+      for(const sen of paras[i]){ if(tok!==trTok) return; try{ const [u]=await translate([sen]); out.push(u); }catch(err){ body.innerHTML=`<p class="urwait" dir="ltr">Could not translate: ${esc(err.message)}</p>`; return; }
+        const el=body.querySelector(`[data-p="${i}"]`); if(el) el.textContent=out.join(' '); }
+      result.push(out);
+    }
+    metaPut({id:ck, paras:result});
+  };
+  if(TR.state==='ready' || trFlag){ if(TR.state!=='ready'){ body.innerHTML='<div class="trgate-slot"></div>'; trUIhook=run; loadTranslator().catch(()=>{}); trUpdateUI(); } else run(); return; }
+  body.innerHTML='<div class="trgate-slot"></div>'; trUIhook=run; trUpdateUI();
+}
+
+/* ---------- Word Vault screen ---------- */
+let vFilter='all', vQuery='';
+const ST={new:'New', learning:'Learning', known:'Know it'};
+function renderVault(){
+  const v=getVault(), all=v.words;
+  const c=k=>all.filter(x=>x.status===k).length;
+  $('vCount').textContent=`${all.length} word${all.length===1?'':'s'} saved`;
+  $('vDue').textContent = all.length ? `${c('new')+c('learning')} to practise` : 'Save words while you read';
+  $('vPractice').disabled = !(c('new')+c('learning'));
+  $('vChips').innerHTML=[['all','All',all.length],['new','New',c('new')],['learning','Learning',c('learning')],['known','Know it',c('known')]].map(([k,l,n])=>`<button type="button" data-f="${k}" class="${vFilter===k?'on':''}">${l} ${n}</button>`).join('');
+  const q=vQuery.trim().toLowerCase();
+  const list=all.filter(x=>(vFilter==='all'||x.status===vFilter) && (!q || x.word.toLowerCase().includes(q) || (x.urdu||'').includes(q)));
+  $('vList').innerHTML = list.length ? list.map(x=>{
+    const sen=esc(x.sentence||'').replace(new RegExp('\\b('+x.word.replace(/[^A-Za-z'-]/g,'')+')\\b','i'),'<b>$1</b>');
+    return `<div class="vitem"><div class="vh"><div><b>${esc(x.word)}</b>${x.pos?`<i>${esc(x.pos)}</i>`:''}</div><button type="button" class="say" data-say="${esc(x.word)}" aria-label="Hear ${esc(x.word)}">${sayIcon}</button></div>
+      ${x.urdu?`<div class="ur vu" lang="ur">${esc(x.urdu)}</div>`:''}
+      ${x.sentence?`<div class="vs">“${sen}”</div>`:''}
+      <div class="vf"><span>${esc(x.book)}${x.page?' · '+esc(x.page):''}</span><button type="button" data-st="${esc(x.key)}" class="st-${x.status}">${ST[x.status]}</button><button type="button" data-del="${esc(x.key)}" aria-label="Delete ${esc(x.word)}">Delete</button></div></div>`;
+  }).join('') : `<p class="vempty">${all.length?'No words here.':'Your Word Vault is empty. While reading, press and hold any word and tap “+ Word Vault”.'}</p>`;
+}
+$('vaultBtn').onclick = () => { show('vault'); renderVault(); };
+$('vBack').onclick = () => toShelf();
+$('vChips').addEventListener('click', e=>{ const f=e.target.closest('[data-f]')?.dataset.f; if(f){ vFilter=f; renderVault(); } });
+$('vSearch').addEventListener('input', e=>{ vQuery=e.target.value; renderVault(); });
+$('vList').addEventListener('click', e=>{
+  const s=e.target.closest('[data-say]'), st=e.target.closest('[data-st]'), d=e.target.closest('[data-del]'), v=getVault();
+  if(s) speak(s.dataset.say);
+  if(st){ const x=v.words.find(w=>w.key===st.dataset.st); const o=['new','learning','known']; x.status=o[(o.indexOf(x.status)+1)%3]; saveVault(); renderVault(); }
+  if(d){ if(d.dataset.sure!=='1'){ d.dataset.sure='1'; d.textContent='Sure?'; return; } v.words=v.words.filter(w=>w.key!==d.dataset.del); saveVault(); renderVault(); }
+});
+/* practice: flash cards */
+let deck=[], di=0;
+function showCard(){
+  const x=deck[di]; if(!x){ $('vCard').innerHTML=`<div class="fc"><b class="fcw">Well done</b><p>You went through ${deck.length} word${deck.length===1?'':'s'}.</p><button type="button" class="fcb main" data-fc="end">Back to Word Vault</button></div>`; return; }
+  $('vCard').innerHTML=`<div class="fc"><small>${di+1} of ${deck.length}</small><b class="fcw">${esc(x.word)}</b><button type="button" class="say" data-fc="say" aria-label="Hear it">${sayIcon}</button>
+    <div class="fcback" hidden>${x.urdu?`<div class="ur fcu" lang="ur">${esc(x.urdu)}</div>`:''}${x.sentence?`<p class="vs">“${esc(x.sentence)}”</p>`:''}</div>
+    <div class="fcbtns"><button type="button" class="fcb main" data-fc="flip">Show meaning</button></div>
+    <button type="button" class="fcq" data-fc="end">Stop</button></div>`;
+}
+$('vPractice').onclick = () => { const v=getVault(); deck=v.words.filter(w=>w.status!=='known').sort(()=>Math.random()-.5).slice(0,20); di=0; $('vCard').hidden=false; showCard(); };
+$('vCard').addEventListener('click', e=>{
+  const a=e.target.closest('[data-fc]')?.dataset.fc, x=deck[di]; if(!a) return;
+  if(a==='say' && x) speak(x.word);
+  if(a==='flip'){ $('vCard').querySelector('.fcback').hidden=false; $('vCard').querySelector('.fcbtns').innerHTML='<button type="button" class="fcb" data-fc="again">Again</button><button type="button" class="fcb main" data-fc="know">I know it</button>'; }
+  if(a==='again'||a==='know'){ x.status = a==='know' ? 'known' : 'learning'; saveVault(); di++; showCard(); }
+  if(a==='end'){ $('vCard').hidden=true; renderVault(); }
+});
 
 /* ---------- table: things on the table ---------- */
 const TDECO = {
