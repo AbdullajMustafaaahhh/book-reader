@@ -47,6 +47,10 @@ button{cursor:pointer}
 .deco{flex:none;margin:0 6px;filter:drop-shadow(5px 4px 4px rgba(60,40,20,.28))}
 .hint{max-width:760px;margin:0 auto;padding:0 18px;color:var(--soft);font-size:13px}
 .tbar{display:flex;gap:8px;align-items:center}
+.txtbtn{white-space:nowrap}
+.editing .top{flex-direction:column;align-items:stretch;gap:10px}
+.editing .tbar{justify-content:flex-end;flex-wrap:wrap}
+.editing #addBtn{display:none}
 .round.light{background:rgba(255,255,255,.85);box-shadow:0 2px 6px rgba(80,60,40,.14)}
 .txtbtn{height:44px;padding:0 16px;border-radius:22px;border:0;background:rgba(255,255,255,.85);color:var(--ink);font-weight:600;font-size:14px;box-shadow:0 2px 6px rgba(80,60,40,.12)}
 .txtbtn.dark{background:#2B2420;color:#fff}
@@ -78,6 +82,24 @@ button{cursor:pointer}
 #tools button.on{background:#F2E6D0;color:#2B2420;font-weight:600}
 #tools button[data-act=del]{color:#F2A08F}
 .editing .shelves{padding-bottom:140px}
+.wd-oak{--top:#DDB580;--wood:#B07C47}
+.wd-white{--top:#F7F4EF;--wood:#DCD6CC}
+.wd-black{--top:#4E4743;--wood:#2A2421}
+.br{display:none}
+.st-zigzag{gap:22px}
+.st-zigzag .track{padding:26px 0 18px}
+.st-zigzag .shelfbox:nth-child(odd) .inner{transform:rotate(-3deg)}
+.st-zigzag .shelfbox:nth-child(even) .inner{transform:rotate(3deg)}
+.st-steps .track{margin-left:calc(var(--i) * 10%)}
+.st-cubes .inner{border:10px solid var(--wood);border-bottom:0;border-radius:5px 5px 0 0;background:rgba(60,40,20,.07);box-shadow:inset 0 12px 18px rgba(0,0,0,.2),0 8px 18px rgba(70,45,20,.25);padding-top:6px}
+.st-cubes .plank::before{display:none}
+.st-cubes .plank{height:18px;margin:0 -10px}
+.st-cubes .plank::after{top:0;height:18px}
+.st-floating .plank{height:34px}
+.st-floating .plank::before{display:none}
+.st-floating .plank::after{top:0;height:11px;border-radius:2px}
+.st-floating .br{display:block;position:absolute;top:11px;width:12px;height:22px;background:#3A3532;clip-path:polygon(0 0,100% 0,0 100%)}
+.st-floating .br.l{left:14%}.st-floating .br.r{right:14%}
 
 </style>
 <section id="shelf" class="screen on" aria-label="Bookshelf">
@@ -85,6 +107,7 @@ button{cursor:pointer}
     <div><small id="count">Loading…</small><h1>My Library</h1></div>
     <div class="tbar">
       <button class="round light" id="arrBtn" aria-label="Arrange shelf"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2B2420" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg></button>
+      <button class="txtbtn" id="styleBtn" hidden>Shelf style</button>
       <button class="txtbtn" id="decoBtn" hidden>+ Add things</button>
       <button class="txtbtn dark" id="doneBtn" hidden>Done</button>
       <button class="round" id="addBtn" aria-label="Add a PDF book"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -107,10 +130,10 @@ button{cursor:pointer}
 </style>
 <section id="tray" class="screen" aria-label="Add things to the shelf">
   <div class="sheet">
-    <div style="display:flex;justify-content:space-between;align-items:center"><h2>Add to shelf</h2><button type="button" id="trayClose" class="txtbtn">Close</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="trayTitle">Add to shelf</h2><button type="button" id="trayClose" class="txtbtn">Close</button></div>
     <div id="trayGrid"></div>
     <label class="pngbtn">+ Your own picture (PNG)<input type="file" id="pngIn" accept="image/png,image/webp,image/*"></label>
-    <p style="margin:0;font-size:12px;color:var(--soft)">A PNG with a see-through background looks best. It goes on the shelf you last tapped, then you can drag it.</p>
+    <p id="trayHint" style="margin:0;font-size:12px;color:var(--soft)">A PNG with a see-through background looks best. It goes on the shelf you last tapped, then you can drag it.</p>
   </div>
 </section>
 
@@ -145,6 +168,25 @@ button{cursor:pointer}
 @media (orientation:landscape) and (max-height:560px){.stage{right:44%;bottom:0}.pinfo{left:56%;top:0;display:flex;flex-direction:column;justify-content:center;padding:16px 20px;text-align:left}.acts{justify-content:flex-start}.pinfo .pill.warn{align-self:flex-start}#dirBtn{align-self:flex-start}.rot{left:28%;top:auto;bottom:10px}}
 .back{position:absolute;top:max(14px,env(safe-area-inset-top));left:14px;width:44px;height:44px;border-radius:22px;border:0;background:var(--btn);color:#fff;display:grid;place-items:center;z-index:5}
 </style>
+<style>
+#styleSheet{background:rgba(20,14,10,.45);z-index:20}
+.stgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stgrid button{height:92px;border:2px solid transparent;border-radius:14px;background:#EFE8DC;color:var(--ink);font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.stgrid button.on{border-color:#2B2420;background:#fff}
+.stgrid svg{width:64px;height:40px}
+.woods{display:flex;gap:10px}
+.woods button{width:46px;height:46px;border-radius:23px;border:3px solid #fff;box-shadow:0 0 0 1px #D8CEC0}
+.woods button.on{border-color:#2B2420}
+</style>
+<section id="styleSheet" class="screen" aria-label="Shelf style">
+  <div class="sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2>Shelf style</h2><button type="button" id="styleClose" class="txtbtn">Close</button></div>
+    <div class="stgrid" id="stGrid"></div>
+    <div style="font-size:13px;font-weight:600">Wood colour</div>
+    <div class="woods" id="woodRow"></div>
+  </div>
+</section>
+
 <section id="preview" class="screen" aria-label="Book preview">
   <button class="back" id="pvBack" aria-label="Put book back on shelf"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
   <div class="rot">Drag the book to rotate 360°</div>
@@ -191,6 +233,36 @@ button{cursor:pointer}
 #bmBtn.on{background:#B83A2E}
 #bmBtn.on path{fill:#fff}
 #flipWrap{position:relative}
+#host{z-index:2}
+#tlayer{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
+.titem{pointer-events:auto}
+#reader.tediting #tlayer{pointer-events:auto}
+.foot{z-index:5}
+.titem{position:absolute;transform:translate(-50%,-50%) rotate(var(--r,0deg));filter:drop-shadow(4px 8px 6px rgba(0,0,0,.4));user-select:none;-webkit-user-select:none;touch-action:none}
+.titem svg,.titem img{width:100%;height:100%;display:block;object-fit:contain}
+.tedit{position:absolute;left:0;right:0;top:0;padding:max(10px,env(safe-area-inset-top)) 12px 6px;display:none;align-items:center;gap:8px;z-index:6;background:linear-gradient(rgba(30,22,16,.7),transparent)}
+.tedit span{flex:1;font-size:12px;color:#F2E6D0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:560px){#closeBook{font-size:0;gap:0;width:40px;padding:0;justify-content:center}.bar{gap:6px}.bar .t{display:none}.tedit span{display:none}}
+.chip.light{background:#F2E6D0;color:#2B2420;font-weight:600}
+#reader.tediting .bar,#reader.tediting .foot,#reader.tediting #ribbon{display:none}
+#reader.tediting .tedit{display:flex}
+#reader.tediting #host{pointer-events:none;opacity:.55}
+#reader.tediting #tlayer{z-index:3}
+#reader.tediting .titem{cursor:grab;outline:2px dashed rgba(255,255,255,.45);outline-offset:4px;border-radius:6px}
+#reader.tediting .titem.tsel{outline:3px solid #5B9BF0}
+#ttools{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,calc(100% - 24px));background:#2B2420;border-radius:16px;padding:8px;display:flex;gap:6px;z-index:7;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#ttools button{flex:1;height:42px;border:0;border-radius:11px;background:rgba(255,255,255,.1);color:#fff;font-size:13px}
+#ttools button[data-t=del]{color:#F2A08F}
+#reader.tw-oak{background-color:#B98A57}
+#reader.tw-marble{background-color:#E4E0DA;background-image:radial-gradient(ellipse 60% 70% at 50% 45%,rgba(255,255,255,.5),transparent 70%),linear-gradient(118deg,transparent 30%,rgba(120,115,110,.18) 31%,transparent 33%),linear-gradient(64deg,transparent 60%,rgba(120,115,110,.14) 61%,transparent 63%),radial-gradient(ellipse 100% 100% at 50% 50%,transparent 60%,rgba(0,0,0,.18))}
+#reader.tw-dark{background-color:#2E2622}
+#reader.tw-marble .tedit span{color:#2B2420}
+#boExit,#boNum{display:none}
+#reader.bookonly{background:#14110F}
+#reader.bookonly .bar,#reader.bookonly .foot,#reader.bookonly #tlayer,#reader.bookonly .turn,#reader.bookonly .edge{display:none}
+#reader.bookonly #host{top:0;bottom:0;padding:10px 8px}
+#reader.bookonly #boExit{display:inline-flex;position:absolute;top:max(10px,env(safe-area-inset-top));right:12px;z-index:6;opacity:.75;height:36px}
+#reader.bookonly #boNum{display:block;position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:11px;color:#8C7B6B;z-index:6}
 .edge{position:absolute;top:3px;bottom:-3px;z-index:0;background:repeating-linear-gradient(90deg,#DCD0B8 0 1px,#FBF6EC 1px 2.5px);transition:width .4s}
 .edge.el{right:100%;border-radius:3px 0 0 3px}
 .edge.er{left:100%;border-radius:0 3px 3px 0}
@@ -219,9 +291,20 @@ button{cursor:pointer}
     <button class="chip sq" id="bmList" aria-label="Show bookmarks"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
     <button class="chip sq" id="zOut" aria-label="Zoom out">−</button>
     <button class="chip sq" id="zIn" aria-label="Zoom in">+</button>
-    <button class="chip sq" id="fsBtn" aria-label="Full screen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="chip sq" id="tEditBtn" aria-label="Customize table"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+    <button class="chip sq" id="fsBtn" aria-label="Book only, full screen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div>
+  <div class="tedit">
+    <span>Customize table · drag things, tap one for options</span>
+    <button class="chip" id="tAdd">+ Add things</button>
+    <button class="chip" id="tWood">Table top</button>
+    <button class="chip light" id="tDone">Done</button>
+  </div>
+  <button class="chip" id="boExit" aria-label="Leave book-only view">✕ Exit</button>
+  <div id="boNum"></div>
+  <div id="ttools" hidden></div>
   <div class="turn">Turn your phone sideways for the open book</div>
+  <div id="tlayer"></div>
   <div id="host"><div id="flipWrap"></div></div>
   <div id="pan" aria-hidden="true"></div>
   <div id="zoomTip" hidden>Zoomed in · drag to move around · Next/Prev to turn pages</div>
@@ -384,13 +467,14 @@ function renderShelf(){
   syncLayout();
   $('count').textContent = `${allBooks().length} books · ${mine.length} added by you`;
   $('shelf').classList.toggle('editing', editing);
-  $('shelves').innerHTML = layout.shelves.map((r,i)=>`<div class="shelfbox" data-s="${i}"><div class="track"><div class="inner"><div class="row">${rowHTML(r)}</div><div class="plank"></div></div></div>${editing?`<div class="shelftools"><span>Shelf ${i+1}${r.length?'':' · empty'}</span>${layout.shelves.length>1?`<button type="button" data-rm="${i}">Remove shelf</button>`:''}</div>`:''}</div>`).join('') + (editing?`<button type="button" class="addshelf" id="addShelf">+ Add a new shelf</button>`:'');
+  const st=layout.style||{kind:'straight',wood:'walnut'}; $('shelves').className=`shelves st-${st.kind} wd-${st.wood}`;
+  $('shelves').innerHTML = layout.shelves.map((r,i)=>`<div class="shelfbox" data-s="${i}" style="--i:${i%4}"><div class="track"><div class="inner"><div class="row">${rowHTML(r)}</div><div class="plank"><i class="br l"></i><i class="br r"></i></div></div></div>${editing?`<div class="shelftools"><span>Shelf ${i+1}${r.length?'':' · empty'}</span>${layout.shelves.length>1?`<button type="button" data-rm="${i}">Remove shelf</button>`:''}</div>`:''}</div>`).join('') + (editing?`<button type="button" class="addshelf" id="addShelf">+ Add a new shelf</button>`:'');
   renderTools();
 }
 const findItem = key => { for(let s=0;s<layout.shelves.length;s++){ const i=layout.shelves[s].findIndex(it=>it.key===key); if(i>=0) return {s,i,it:layout.shelves[s][i]}; } return null; };
 
 /* ---------- edit mode: select, tools, drag ---------- */
-function setEditing(on, key=null){ editing=on; selKey=key; $('arrBtn').hidden=on; $('doneBtn').hidden=!on; $('decoBtn').hidden=!on; $('shelfHint').textContent = on ? 'Drag things to move them. Tap one for options.' : 'Tap a book to pick it up. Press and hold to arrange.'; renderShelf(); }
+function setEditing(on, key=null){ editing=on; selKey=key; $('arrBtn').hidden=on; $('doneBtn').hidden=!on; $('decoBtn').hidden=!on; $('styleBtn').hidden=!on; $('shelfHint').textContent = on ? 'Drag things to move them. Tap one for options.' : 'Tap a book to pick it up. Press and hold to arrange.'; renderShelf(); }
 function renderTools(){
   const f = editing && selKey && findItem(selKey), t=$('tools');
   if(!f){ t.hidden=true; return; }
@@ -467,12 +551,38 @@ let suppressClick=false;
   addEventListener('pointerup', finish); addEventListener('pointercancel', finish);
 }
 
+/* ---------- shelf style ---------- */
+const STYLES = {
+ straight:{name:'Straight', svg:'<svg viewBox="0 0 64 40"><rect x="4" y="12" width="56" height="5" fill="#8A5A36"/><rect x="4" y="30" width="56" height="5" fill="#8A5A36"/></svg>'},
+ zigzag:{name:'Zigzag', svg:'<svg viewBox="0 0 64 40"><path d="M4 16l56-6v5L4 21z" fill="#8A5A36"/><path d="M4 28l56 6v5L4 33z" fill="#8A5A36"/></svg>'},
+ steps:{name:'Steps', svg:'<svg viewBox="0 0 64 40"><rect x="4" y="8" width="40" height="5" fill="#8A5A36"/><rect x="14" y="20" width="40" height="5" fill="#8A5A36"/><rect x="24" y="32" width="36" height="5" fill="#8A5A36"/></svg>'},
+ cubes:{name:'Boxes', svg:'<svg viewBox="0 0 64 40"><rect x="6" y="4" width="24" height="15" fill="none" stroke="#8A5A36" stroke-width="4"/><rect x="34" y="4" width="24" height="15" fill="none" stroke="#8A5A36" stroke-width="4"/><rect x="6" y="22" width="52" height="15" fill="none" stroke="#8A5A36" stroke-width="4"/></svg>'},
+ floating:{name:'Floating', svg:'<svg viewBox="0 0 64 40"><rect x="6" y="14" width="52" height="3" fill="#8A5A36"/><path d="M14 17h4l-4 7z M46 17h4l-4 7z" fill="#3A3532"/><rect x="6" y="30" width="52" height="3" fill="#8A5A36"/></svg>'},
+};
+const WOODS = {walnut:'#7F4F2C', oak:'#B07C47', white:'#E9E4DC', black:'#2A2421'};
+function drawStyleSheet(){
+  const st=layout.style||{kind:'straight',wood:'walnut'};
+  $('stGrid').innerHTML=Object.entries(STYLES).map(([k,v])=>`<button type="button" data-st="${k}" class="${st.kind===k?'on':''}">${v.svg}${v.name}</button>`).join('');
+  $('woodRow').innerHTML=Object.entries(WOODS).map(([k,c])=>`<button type="button" data-wd="${k}" class="${st.wood===k?'on':''}" style="background:${c}" aria-label="${k} wood"></button>`).join('');
+}
+$('styleBtn').onclick = () => { drawStyleSheet(); $('styleSheet').classList.add('on'); };
+$('styleClose').onclick = () => $('styleSheet').classList.remove('on');
+$('styleSheet').addEventListener('click', e=>{
+  const k=e.target.closest('[data-st]')?.dataset.st, w=e.target.closest('[data-wd]')?.dataset.wd;
+  if(!k && !w){ if(e.target.id==='styleSheet') $('styleSheet').classList.remove('on'); return; }
+  layout.style = Object.assign({kind:'straight',wood:'walnut'}, layout.style||{}, k?{kind:k}:{}, w?{wood:w}:{});
+  saveLayout(); renderShelf(); drawStyleSheet();
+});
+
 /* ---------- add things to the shelf ---------- */
-$('decoBtn').onclick = () => { $('trayGrid').innerHTML = Object.entries(DECO).map(([k,d])=>`<button type="button" data-deco="${k}"><span style="width:${Math.round(d.w*.5)}px;height:${Math.round(d.h*.5)}px">${d.svg}</span>${d.name}</button>`).join(''); $('tray').classList.add('on'); };
+let trayMode='shelf';
+function openTray(mode){ trayMode=mode; const list = mode==='table' ? TDECO : DECO; $('trayTitle').textContent = mode==='table' ? 'Add to table' : 'Add to shelf'; $('trayHint').textContent = mode==='table' ? 'A PNG with a see-through background looks best. It lands in the middle of the table, then drag it where you like.' : 'A PNG with a see-through background looks best. It goes on the shelf you last tapped, then you can drag it.'; $('trayGrid').innerHTML = Object.entries(list).map(([k,d])=>`<button type="button" data-deco="${k}"><span style="width:${Math.round(d.w*.5)}px;height:${Math.round(d.h*.5)}px">${d.svg}</span>${d.name}</button>`).join(''); $('tray').classList.add('on'); }
+$('decoBtn').onclick = () => openTray('shelf');
 $('trayClose').onclick = () => $('tray').classList.remove('on');
+$('tray').addEventListener('click', e=>{ if(e.target.id==='tray') $('tray').classList.remove('on'); });
 function addDeco(it){ const f=selKey&&findItem(selKey), s=f?f.s:0; layout.shelves[s].push(it); selKey=it.key; saveLayout(); $('tray').classList.remove('on'); renderShelf(); }
-$('trayGrid').addEventListener('click', e=>{ const k=e.target.closest('[data-deco]')?.dataset.deco; if(k) addDeco({key:newKey('d'),k:'deco',ref:k,size:1,tilt:0}); });
-$('pngIn').onchange = async () => { const f=$('pngIn').files[0]; if(!f) return; const key=newKey('p'); await metaPut({id:'png:'+key, blob:f}); $('pngIn').value=''; addDeco({key,k:'deco',ref:'png',size:1,tilt:0}); };
+$('trayGrid').addEventListener('click', e=>{ const k=e.target.closest('[data-deco]')?.dataset.deco; if(!k) return; if(trayMode==='table') addTableItem({key:newKey('t'),ref:k,x:.5,y:.55,size:1,rot:0}); else addDeco({key:newKey('d'),k:'deco',ref:k,size:1,tilt:0}); });
+$('pngIn').onchange = async () => { const f=$('pngIn').files[0]; if(!f) return; const key=newKey('p'); await metaPut({id:'png:'+key, blob:f}); $('pngIn').value=''; if(trayMode==='table') addTableItem({key,ref:'png',x:.5,y:.55,size:1,rot:0}); else addDeco({key,k:'deco',ref:'png',size:1,tilt:0}); };
 addEventListener('resize', ()=>{ if($('shelf').classList.contains('on')) renderShelf(); });
 
 /* ---------- 3D preview ---------- */
@@ -600,14 +710,15 @@ function buildFlip(startLogical){
   const host=$('host'), box=host.getBoundingClientRect();
   const cx=host.scrollWidth?(host.scrollLeft+host.clientWidth/2)/host.scrollWidth:.5, cy=host.scrollHeight?(host.scrollTop+host.clientHeight/2)/host.scrollHeight:.5;
   const landscape = innerWidth > innerHeight; landNow = landscape;
-  let ph = box.height - 52, pw = ph / pageAR;
-  const maxW = landscape ? (box.width - 48)/2 : box.width - 48;
+  const bo=$('reader').classList.contains('bookonly');
+  let ph = box.height - (bo?24:52), pw = ph / pageAR;
+  const maxW = landscape ? (box.width - (bo?20:48))/2 : box.width - (bo?20:48);
   if(pw > maxW){ pw = maxW; ph = pw*pageAR; }
   pw = Math.round(pw*zoom); ph = Math.round(ph*zoom); curPw = pw;
   if(flip){ try{ flip.destroy(); }catch(e){} }
   const wrap=$('flipWrap'), el=document.createElement('div'); wrap.innerHTML=''; wrap.appendChild(el);
   wrap.style.width = (landscape ? pw*2 : pw) + 'px';
-  wrap.style.setProperty('--fs', (pw*0.072).toFixed(2) + 'px');
+  wrap.style.setProperty('--fs', (pw*0.062).toFixed(2) + 'px');
   wrap.style.transition='none';
   const holder=document.createElement('div'); holder.innerHTML=(rtl?[...pages].reverse():pages).join('');
   flip = new St.PageFlip(el,{width:pw,height:ph,size:'fixed',showCover:true,usePortrait:!landscape,maxShadowOpacity:.55,flippingTime:750,mobileScrollSupport:false,startPage:toPhys(startLogical||0),drawShadow:true});
@@ -661,6 +772,7 @@ $('markList').addEventListener('click', e=>{
 });
 function updNum(){
   if(!flip) return; const n=flip.getPageCount(), l=curL();
+  $('boNum').textContent=labelFor(l);
   const off = (cur && cur.pdf && !cur.userCover) ? 1 : 0;
   $('pgNum').textContent = l<=0 ? 'Cover' : l>=n-1 ? 'Back cover' : landNow ? `Pages ${l+off}–${l+1+off}` : `Page ${l+off}`;
 }
@@ -693,7 +805,7 @@ const imgPage = (src, cover) => `<div class="pg pim${cover?' cov':''}"${cover?' 
 
 $('readBtn').onclick = async () => {
   const b=cur; if(!b) return;
-  show('reader'); $('rdTitle').textContent=b.title; zoom=1; rtl=isRtl(b); freeUrls(); $('marks').hidden=true;
+  show('reader'); renderTable(); $('rdTitle').textContent=b.title; zoom=1; rtl=isRtl(b); freeUrls(); $('marks').hidden=true;
   bm = metaGet('bm:'+b.id) || {id:'bm:'+b.id, last:0, marks:[]};
   const startL = bm.last||0;
   const resumeMsg = () => { if(startL>0) toast('Continuing from '+labelFor(curL())); };
@@ -718,15 +830,87 @@ $('readBtn').onclick = async () => {
     }catch(err){ $('loadTx').textContent='Could not open: '+err.message; }
   } else { pageAR=1.5; pages=pagesHTML(b); buildFlip(Math.min(startL, pages.length-1)); resumeMsg(); }
 };
-$('closeBook').onclick = () => { if(lazy){ for(const u of lazy.imgs.values()) URL.revokeObjectURL(u); lazy=null; } if(bm){ bm.last=curL(); metaPut(bm); } $('ribbon').hidden=true; $('marks').hidden=true; if(flip){ try{flip.destroy();}catch(e){} flip=null; } $('flipWrap').innerHTML=''; $('flipWrap').style.transform='none'; freeUrls(); if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); show('preview'); };
+$('closeBook').onclick = () => { setTEdit(false); $('reader').classList.remove('bookonly'); if(lazy){ for(const u of lazy.imgs.values()) URL.revokeObjectURL(u); lazy=null; } if(bm){ bm.last=curL(); metaPut(bm); } $('ribbon').hidden=true; $('marks').hidden=true; if(flip){ try{flip.destroy();}catch(e){} flip=null; } $('flipWrap').innerHTML=''; $('flipWrap').style.transform='none'; freeUrls(); if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); show('preview'); };
 $('prevBtn').onclick = () => flip && flip.flipPrev();
 $('nextBtn').onclick = () => flip && flip.flipNext();
 const curLogical = () => flip ? toLogi(flip.getCurrentPageIndex()) : 0;
 $('zIn').onclick = () => { if(!flip) return; zoom=Math.min(3,+(zoom+.4).toFixed(2)); buildFlip(curLogical()); };
 $('zOut').onclick = () => { if(!flip) return; zoom=Math.max(1,+(zoom-.4).toFixed(2)); buildFlip(curLogical()); };
-$('fsBtn').onclick = async () => { try{ if(!document.fullscreenElement){ await document.documentElement.requestFullscreen(); try{ await screen.orientation.lock('landscape'); }catch(e){} } else await document.exitFullscreen(); }catch(e){} };
-let rt=0; addEventListener('resize', ()=>{ clearTimeout(rt); rt=setTimeout(()=>{ if($('reader').classList.contains('on') && flip) buildFlip(curLogical()); },250); });
+let rt=0; addEventListener('resize', ()=>{ clearTimeout(rt); rt=setTimeout(()=>{ if($('reader').classList.contains('on')){ renderTable(); if(flip) buildFlip(curLogical()); } },250); });
 addEventListener('keydown', e=>{ if(!$('reader').classList.contains('on')||!flip) return; if(e.key==='ArrowRight') flip.flipNext(); if(e.key==='ArrowLeft') flip.flipPrev(); /* arrows follow the screen, so they suit both directions */ });
+
+/* ---------- table: things on the table ---------- */
+const TDECO = {
+ mug:{name:'Mug',w:84,h:84,svg:`<svg viewBox="0 0 96 96" aria-hidden="true"><defs><radialGradient id="cf" cx=".45" cy=".4" r=".6"><stop offset="0" stop-color="#7A4E2E"/><stop offset="1" stop-color="#3B2414"/></radialGradient></defs><path d="M74 40c14 0 14 18 0 18" fill="none" stroke="#E9E2D6" stroke-width="7"/><circle cx="44" cy="46" r="32" fill="#F4EEE4"/><circle cx="44" cy="46" r="32" fill="none" stroke="#D6CCBC" stroke-width="2"/><circle cx="44" cy="46" r="25" fill="url(#cf)"/><ellipse cx="36" cy="38" rx="7" ry="3" fill="rgba(255,255,255,.25)"/></svg>`},
+ glasses:{name:'Glasses',w:120,h:56,svg:`<svg viewBox="0 0 130 60" aria-hidden="true"><circle cx="36" cy="30" r="20" fill="rgba(200,225,235,.25)" stroke="#2A1E16" stroke-width="5"/><circle cx="90" cy="30" r="20" fill="rgba(200,225,235,.25)" stroke="#2A1E16" stroke-width="5"/><path d="M56 28c4-5 10-5 14 0M16 24L2 14M110 24l16-10" fill="none" stroke="#2A1E16" stroke-width="4" stroke-linecap="round"/><path d="M28 20c4-3 8-3 10-1M82 20c4-3 8-3 10-1" stroke="rgba(255,255,255,.6)" stroke-width="2" fill="none"/></svg>`},
+ pen:{name:'Pen',w:130,h:16,svg:`<svg viewBox="0 0 130 16" aria-hidden="true"><rect x="10" y="3" width="104" height="10" rx="5" fill="#1F3A4D"/><path d="M114 3l14 5-14 5z" fill="#C9A96E"/><rect x="20" y="3" width="4" height="10" fill="#C9A96E"/><rect x="2" y="5" width="10" height="6" rx="3" fill="#C9A96E"/></svg>`},
+ plant:{name:'Plant',w:96,h:96,svg:`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="26" fill="#C98B62"/><circle cx="50" cy="50" r="21" fill="#5B4636"/><g fill="#5E8F4E"><ellipse cx="50" cy="24" rx="10" ry="22"/><ellipse cx="50" cy="76" rx="10" ry="22"/><ellipse cx="24" cy="50" rx="22" ry="10"/><ellipse cx="76" cy="50" rx="22" ry="10"/></g><g fill="#7FAA66"><ellipse cx="32" cy="32" rx="8" ry="18" transform="rotate(-45 32 32)"/><ellipse cx="68" cy="68" rx="8" ry="18" transform="rotate(-45 68 68)"/><ellipse cx="68" cy="32" rx="8" ry="18" transform="rotate(45 68 32)"/><ellipse cx="32" cy="68" rx="8" ry="18" transform="rotate(45 32 68)"/></g></svg>`},
+ candle:{name:'Candle',w:64,h:64,svg:`<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="rgba(255,200,110,.25)"/><circle cx="32" cy="32" r="20" fill="#F3ECDD" stroke="#E2D6C0" stroke-width="3"/><circle cx="32" cy="32" r="5" fill="#F4B942"/><circle cx="32" cy="32" r="2.5" fill="#FFF1B8"/></svg>`},
+ phone:{name:'Phone',w:58,h:112,svg:`<svg viewBox="0 0 58 112" aria-hidden="true"><rect x="2" y="2" width="54" height="108" rx="10" fill="#1E1C1B"/><rect x="6" y="8" width="46" height="96" rx="6" fill="#2D3A44"/><circle cx="29" cy="12" r="2" fill="#555"/></svg>`},
+ tea:{name:'Tea cup',w:92,h:92,svg:`<svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="44" fill="#F7F3EC" stroke="#E1D8CA" stroke-width="2"/><circle cx="48" cy="48" r="26" fill="#FBF8F2" stroke="#D9CFBF" stroke-width="2"/><circle cx="48" cy="48" r="20" fill="#B5651D"/><path d="M74 44c10 0 10 10 0 10" fill="none" stroke="#E1D8CA" stroke-width="5"/></svg>`},
+ notebook:{name:'Notebook',w:110,h:140,svg:`<svg viewBox="0 0 110 140" aria-hidden="true"><rect x="6" y="4" width="100" height="132" rx="4" fill="#9C3D2E"/><rect x="2" y="4" width="10" height="132" rx="3" fill="#7E2F23"/><rect x="86" y="4" width="8" height="132" fill="#2B2420" opacity=".6"/></svg>`},
+};
+const TWOODS=['walnut','oak','marble','dark'];
+let tableSet=null, tEditing=false, tSel=null;
+const defaultTable = () => ({id:'table', wood:'walnut', items:[{key:'t1',ref:'mug',x:.1,y:.76,size:1,rot:0},{key:'t2',ref:'glasses',x:.9,y:.74,size:1,rot:-12}]});
+const tScale = () => Math.max(.75, Math.min(1.8, Math.min(innerWidth, innerHeight)/390));
+function renderTable(){
+  if(!tableSet) tableSet = metaGet('table') || defaultTable();
+  const r=$('reader'); TWOODS.forEach(w=>r.classList.toggle('tw-'+w, tableSet.wood===w && w!=='walnut'));
+  const k=tScale();
+  $('tlayer').innerHTML = tableSet.items.map(it=>{
+    const d=TDECO[it.ref], z=(it.size||1)*k;
+    let inner, w, h;
+    if(it.ref==='png'){ const m=metaGet('png:'+it.key); inner=`<img src="${m?blobURL('png:'+it.key,m.blob):''}" alt="">`; w=110*z; h=110*z; }
+    else if(d){ inner=d.svg; w=d.w*z; h=d.h*z; } else return '';
+    return `<div class="titem${tEditing&&tSel===it.key?' tsel':''}" data-t="${esc(it.key)}" style="left:${it.x*100}%;top:${it.y*100}%;width:${Math.round(w)}px;height:${Math.round(h)}px;--r:${it.rot||0}deg">${inner}</div>`;
+  }).join('');
+  const f=tEditing && tSel && tableSet.items.find(i=>i.key===tSel);
+  $('ttools').hidden=!f;
+  if(f) $('ttools').innerHTML='<button type="button" data-t="small">Smaller</button><button type="button" data-t="big">Bigger</button><button type="button" data-t="rot">Rotate</button><button type="button" data-t="del">Remove</button>';
+}
+const saveTable = () => metaPut(tableSet);
+function setTEdit(on){ tEditing=on; if(!on) tSel=null; $('reader').classList.toggle('tediting',on); $('marks').hidden=true; renderTable(); }
+function addTableItem(it){ if(!tableSet) renderTable(); tableSet.items.push(it); tSel=it.key; saveTable(); $('tray').classList.remove('on'); if(!tEditing) setTEdit(true); else renderTable(); }
+$('tEditBtn').onclick = () => setTEdit(true);
+$('tDone').onclick = () => setTEdit(false);
+$('tAdd').onclick = () => openTray('table');
+$('tWood').onclick = () => { tableSet.wood = TWOODS[(TWOODS.indexOf(tableSet.wood)+1)%TWOODS.length]; saveTable(); renderTable(); toast('Table top: '+tableSet.wood); };
+$('ttools').addEventListener('click', e=>{
+  const a=e.target.closest('[data-t]')?.dataset.t, it=tableSet.items.find(i=>i.key===tSel); if(!a||!it) return;
+  if(a==='small') it.size=Math.max(.5,+((it.size||1)-.15).toFixed(2));
+  if(a==='big') it.size=Math.min(2.5,+((it.size||1)+.15).toFixed(2));
+  if(a==='rot') it.rot=((it.rot||0)+30)%360;
+  if(a==='del'){ tableSet.items=tableSet.items.filter(i=>i!==it); if(it.ref==='png'){ meta.delete('png:'+it.key); dbDel('png:'+it.key,'meta'); } tSel=null; }
+  saveTable(); renderTable();
+});
+{ let d=null, hold=0;
+  const R=$('reader');
+  R.addEventListener('pointerdown', e=>{
+    const t=e.target.closest('.titem');
+    if(tEditing && t){ const it=tableSet.items.find(i=>i.key===t.dataset.t); const box=$('tlayer').getBoundingClientRect(); d={it, box, x:e.clientX, y:e.clientY, ox:it.x, oy:it.y, moved:false}; e.preventDefault(); return; }
+    if(tEditing && !t && e.target.closest('#tlayer')){ tSel=null; renderTable(); return; }
+    if(!tEditing && !R.classList.contains('bookonly') && !e.target.closest('.stf__item, .bar, .foot, #marks, button, #pan')){ clearTimeout(hold); const sx=e.clientX, sy=e.clientY; hold=setTimeout(()=>{ navigator.vibrate?.(15); setTEdit(true); },600); R._hold={sx,sy}; }
+  });
+  addEventListener('pointermove', e=>{
+    if(R._hold && Math.hypot(e.clientX-R._hold.sx, e.clientY-R._hold.sy)>8){ clearTimeout(hold); R._hold=null; }
+    if(!d) return; const dx=e.clientX-d.x, dy=e.clientY-d.y; if(Math.hypot(dx,dy)>4) d.moved=true;
+    d.it.x=Math.max(.02,Math.min(.98,d.ox+dx/d.box.width)); d.it.y=Math.max(.04,Math.min(.98,d.oy+dy/d.box.height));
+    const el=$('tlayer').querySelector(`[data-t="${CSS.escape(d.it.key)}"]`); if(el){ el.style.left=d.it.x*100+'%'; el.style.top=d.it.y*100+'%'; }
+  });
+  const up=()=>{ clearTimeout(hold); R._hold=null; if(!d) return; if(d.moved) saveTable(); else tSel = (tSel===d.it.key ? null : d.it.key); d=null; renderTable(); };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+}
+
+/* ---------- book only (full screen) ---------- */
+async function bookOnly(on){
+  $('reader').classList.toggle('bookonly', on); $('marks').hidden=true;
+  try{ if(on && !document.fullscreenElement){ await document.documentElement.requestFullscreen(); try{ await screen.orientation.lock('landscape'); }catch(e){} } if(!on && document.fullscreenElement) await document.exitFullscreen(); }catch(e){}
+  setTimeout(()=>{ if(flip) buildFlip(curLogical()); }, 120);
+}
+$('fsBtn').onclick = () => bookOnly(true);
+$('boExit').onclick = () => bookOnly(false);
+document.addEventListener('fullscreenchange', ()=>{ if(!document.fullscreenElement && $('reader').classList.contains('bookonly')) bookOnly(false); });
 
 /* ---------- start ---------- */
 (async()=>{ db=await openDB(); mine=(await dbAll()).sort((a,b)=>b.id.localeCompare(a.id)); for(const m of await dbAll('meta')) meta.set(m.id,m); layout=metaGet('layout')||null; renderShelf(); })();
