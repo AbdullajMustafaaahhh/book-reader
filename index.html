@@ -817,7 +817,7 @@ function buildFlip(startLogical){
   if(flip){ try{ flip.destroy(); }catch(e){} }
   const wrap=$('flipWrap'), el=document.createElement('div'); wrap.innerHTML=''; wrap.appendChild(el);
   wrap.style.width = (landscape ? pw*2 : pw) + 'px';
-  wrap.style.setProperty('--fs', (pw*0.052).toFixed(2) + 'px');
+  wrap.style.setProperty('--fs', (pw*0.048).toFixed(2) + 'px');
   wrap.style.transition='none';
   const holder=document.createElement('div'); holder.innerHTML=(rtl?[...pages].reverse():pages).join('');
   flip = new St.PageFlip(el,{width:pw,height:ph,size:'fixed',showCover:true,usePortrait:!landscape,maxShadowOpacity:.55,flippingTime:750,mobileScrollSupport:false,disableFlipByClick:true,startPage:toPhys(startLogical||0),drawShadow:true});
