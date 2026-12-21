@@ -1037,7 +1037,9 @@ async function onlineTr(text){
 const needOffline = () => { const e=new Error('No internet right now'); e.code='offline'; return e; };
 /* translate one paragraph (list of sentences) to one Urdu string */
 async function translatePara(sents){
-  if(navigator.onLine!==false){ try{ return await onlineTr(sents.join(' ')); }catch(e){ if(!(trFlag && !trCrashed) && TR.state!=='ready') throw e; } }
+  if(navigator.onLine!==false){ try{ return await onlineTr(sents.join(' ')); }catch(e){
+    if(!/github\.io$/.test(location.hostname) && e.name==='TypeError'){ const x=new Error('Translation does not work inside the Claude preview. Open the app link: abdullajmustafaaahhh.github.io/book-reader'); x.code='preview'; throw x; }
+    if(!(trFlag && !trCrashed) && TR.state!=='ready') throw e; } }
   if(TR.state==='ready' || (trFlag && !trCrashed)){ const out=await translateOffline(sents); return out.join(' '); }
   throw needOffline();
 }
