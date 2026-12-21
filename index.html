@@ -96,6 +96,7 @@ button{cursor:pointer}
       <button class="pill main" id="readBtn">Put on table &amp; read</button>
       <button class="pill ghost" id="pvBack2">Back to shelf</button>
     </div>
+    <button class="pill ghost" id="dirBtn" style="height:40px;margin-top:8px" hidden></button>
     <button class="pill warn" id="delBtn" hidden>Remove this book</button>
   </div>
 </section>
@@ -122,6 +123,9 @@ button{cursor:pointer}
 .pg.cov{padding:0}
 .pg.cov .gen{background:var(--c);color:var(--k)}
 .pg.cov img{width:100%;height:100%;object-fit:cover}
+.pg.pim{padding:0;background:#fff}
+.pg.pim img{width:100%;height:100%;object-fit:contain;display:block}
+.pg.pim.cov img{object-fit:cover}
 .pg h3{margin:0 0 1em;text-align:center;font:600 .82em Fraunces,serif;letter-spacing:2px;text-transform:uppercase;color:#8C7B6B}
 .foot{position:absolute;left:0;right:0;bottom:0;padding:6px 12px max(10px,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:10px}
 #pgNum{min-width:90px;text-align:center;font-size:12px;color:#F2E6D0}
@@ -156,6 +160,7 @@ button{cursor:pointer}
 .sheet h2{margin:0;font:600 22px Fraunces,serif}
 .sheet label{font-size:13px;font-weight:600;display:flex;flex-direction:column;gap:6px}
 .sheet input[type=text]{height:46px;border:1px solid #D8CEC0;border-radius:12px;padding:0 12px;font-size:16px;background:#fff}
+.sheet select{height:46px;border:1px solid #D8CEC0;border-radius:12px;padding:0 10px;font-size:16px;background:#fff;color:var(--ink)}
 .sheet input[type=file]{font-size:14px;padding:10px;border:1.5px dashed #B3A592;border-radius:12px;background:#fff}
 .sheet .row2{display:flex;gap:10px}
 .sheet .row2 button{flex:1;height:48px;border-radius:24px;border:0;font-weight:600}
@@ -170,6 +175,7 @@ button{cursor:pointer}
     <label>PDF file<input type="file" id="pdfIn" accept="application/pdf,.pdf" required></label>
     <label>Cover picture (optional — otherwise page 1 is used)<input type="file" id="covIn" accept="image/*"></label>
     <label>Title<input type="text" id="titleIn" placeholder="Book title" autocomplete="off"></label>
+    <label>Book language (page direction)<select id="dirIn"><option value="auto">Find out by itself</option><option value="ltr">English — pages turn left to right</option><option value="rtl">Urdu — pages turn right to left</option></select></label>
     <p id="addMsg"></p>
     <div class="row2"><button type="button" id="cancelBtn">Cancel</button><button type="submit" id="saveBtn">Put on shelf</button></div>
   </form>
@@ -277,6 +283,7 @@ function pickUp(id, el){
   $('pvTitle').textContent = b.title;
   $('pvMeta').textContent = [b.author, b.pdf ? `PDF · ${b.pages} pages` : 'Sample book'].filter(Boolean).join(' · ');
   $('delBtn').hidden = !b.pdf;
+  $('dirBtn').hidden = !b.pdf; setDirBtn();
   show('preview');
   const {H} = buildBox(b);
   const from = el.getBoundingClientRect(), st = $('stage').getBoundingClientRect();
@@ -294,6 +301,14 @@ function pickUp(id, el){
   stage.addEventListener('pointermove', e=>{ if(!drag) return; const ddx=e.clientX-drag.x, ddy=e.clientY-drag.y; drag={x:e.clientX,y:e.clientY}; ry+=ddx*.6; rx=Math.max(-50,Math.min(50,rx-ddy*.4)); vy=ddx*.6; setRot(); });
   const end=()=>{ if(!drag) return; drag=null; if(calm.matches) return; const glide=()=>{ vy*=.9; ry+=vy; setRot(); if(Math.abs(vy)>.1) raf=requestAnimationFrame(glide); }; raf=requestAnimationFrame(glide); };
   stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+}
+function setDirBtn(){ if(!cur) return; $('dirBtn').textContent = cur.rtl ? 'Urdu book: pages turn right to left · change' : 'English book: pages turn left to right · change'; }
+$('dirBtn').onclick = async () => { if(!cur?.pdf) return; cur.rtl = !cur.rtl; setDirBtn(); await dbPut(cur); };
+async function looksUrdu(doc, title){
+  let ar=0, la=0;
+  try{ for(let n=1;n<=Math.min(6,doc.numPages);n++){ const tc=await (await doc.getPage(n)).getTextContent(); const t=tc.items.map(x=>x.str).join(' '); ar+=(t.match(/[\u0600-\u06FF]/g)||[]).length; la+=(t.match(/[A-Za-z]/g)||[]).length; } }catch(e){}
+  if(ar+la===0) return /[\u0600-\u06FF]/.test(title);
+  return ar > la;
 }
 const toShelf = () => { show('shelf'); renderShelf(); };
 $('pvBack').onclick = toShelf; $('pvBack2').onclick = toShelf;
@@ -337,16 +352,19 @@ $('addForm').addEventListener('submit', async e=>{
     if(cover){ const im = await createImageBitmap(cover); ar = im.height/im.width; }
     else { $('addMsg').textContent='Making the cover from page 1…'; const cv = await renderPage(doc,1,900); ar = cv.height/cv.width; cover = await new Promise(r=>cv.toBlob(r,'image/jpeg',.88)); }
     const [c,k] = PAL[hash(f.name)%PAL.length];
-    const b = {id:'u'+Date.now(), title:($('titleIn').value||f.name).trim(), author:'', c, k, pdf:new Blob([buf],{type:'application/pdf'}), cover, ar, pages:doc.numPages};
+    const title=($('titleIn').value||f.name).trim(), dir=$('dirIn').value;
+    const rtlFlag = dir==='rtl' ? true : dir==='ltr' ? false : await looksUrdu(doc, title);
+    const b = {id:'u'+Date.now(), title, author:'', c, k, pdf:new Blob([buf],{type:'application/pdf'}), cover, ar, pages:doc.numPages, userCover:!!$('covIn').files[0], rtl:rtlFlag};
     const ok = await dbPut(b);
     mine.unshift(b); renderShelf();
-    $('addMsg').textContent = ok ? 'Saved on your shelf.' : 'Added for now (this browser could not save it for next time).';
-    setTimeout(()=>$('addSheet').classList.remove('on'), 700);
+    $('addMsg').textContent = (rtlFlag?'Urdu book (right to left). ':'English book (left to right). ') + (ok ? 'Saved on your shelf.' : 'Added for now (this browser could not save it for next time).');
+    setTimeout(()=>$('addSheet').classList.remove('on'), 1200);
   }catch(err){ $('addMsg').textContent='Could not open this PDF: '+err.message; $('saveBtn').disabled=false; }
 });
 
 /* ---------- reader ---------- */
-let flip=null, pages=[], pageAR=1.45, zoom=1, kind='html', pdfDoc=null;
+let flip=null, pages=[], pageAR=1.45, zoom=1, rtl=false, pageUrls=[], curPw=0, landNow=true;
+const isRtl = b => !!b.rtl;
 function pagesHTML(b){
   const out=[`<div class="pg cov" data-density="hard"><div class="gen" style="background:${b.c};color:${b.k}"><hr><b>${esc(b.title)}</b><i>${esc(b.author||'')}</i></div></div>`];
   b.text.forEach((pg,i)=>out.push(`<div class="pg"><div class="tx">${pg[0]?`<h3>${esc(pg[0])}</h3>`:''}${pg.slice(1).map(p=>`<p>${esc(p)}</p>`).join('')}</div><div class="no">${i+1}</div></div>`));
@@ -354,26 +372,45 @@ function pagesHTML(b){
   out.push(`<div class="pg cov" data-density="hard"><div class="gen" style="background:${b.c};color:${b.k}"></div></div>`);
   return out;
 }
+/* logical index (0 = front cover, reading order) <-> physical index inside the flip book */
+const N = () => pages.length;
+const toPhys = l => rtl ? N()-1-l : l;
+const toLogi = p => rtl ? N()-1-p : p;
 let lastZoom=1;
-function buildFlip(startAt){
+function buildFlip(startLogical){
   const host=$('host'), box=host.getBoundingClientRect();
   const cx=host.scrollWidth?(host.scrollLeft+host.clientWidth/2)/host.scrollWidth:.5, cy=host.scrollHeight?(host.scrollTop+host.clientHeight/2)/host.scrollHeight:.5;
-  const landscape = innerWidth > innerHeight;
+  const landscape = innerWidth > innerHeight; landNow = landscape;
   let ph = box.height - 52, pw = ph / pageAR;
   const maxW = landscape ? (box.width - 48)/2 : box.width - 48;
   if(pw > maxW){ pw = maxW; ph = pw*pageAR; }
-  pw = Math.round(pw*zoom); ph = Math.round(ph*zoom);
+  pw = Math.round(pw*zoom); ph = Math.round(ph*zoom); curPw = pw;
   if(flip){ try{ flip.destroy(); }catch(e){} }
-  const el=document.createElement('div'); $('flipWrap').innerHTML=''; $('flipWrap').appendChild(el);
-  $('flipWrap').style.width = (landscape ? pw*2 : pw) + 'px';
-  $('flipWrap').style.setProperty('--fs', (pw*0.072).toFixed(2) + 'px');
-  flip = new St.PageFlip(el,{width:pw,height:ph,size:'fixed',showCover:true,usePortrait:!landscape,maxShadowOpacity:.55,flippingTime:750,mobileScrollSupport:false,startPage:startAt||0,drawShadow:true});
-  if(kind==='img') flip.loadFromImages(pages);
-  else { const holder=document.createElement('div'); holder.innerHTML=pages.join(''); const nodes=[...holder.children]; flip.loadFromHTML(nodes); }
-  flip.on('flip', updNum); updNum();
+  const wrap=$('flipWrap'), el=document.createElement('div'); wrap.innerHTML=''; wrap.appendChild(el);
+  wrap.style.width = (landscape ? pw*2 : pw) + 'px';
+  wrap.style.setProperty('--fs', (pw*0.072).toFixed(2) + 'px');
+  wrap.style.transition='none';
+  const holder=document.createElement('div'); holder.innerHTML=(rtl?[...pages].reverse():pages).join('');
+  flip = new St.PageFlip(el,{width:pw,height:ph,size:'fixed',showCover:true,usePortrait:!landscape,maxShadowOpacity:.55,flippingTime:750,mobileScrollSupport:false,startPage:toPhys(startLogical||0),drawShadow:true});
+  flip.loadFromHTML([...holder.children]);
+  flip.on('flip', onFlip); onFlip();
+  requestAnimationFrame(()=>{ wrap.style.transition='transform .55s cubic-bezier(.3,.7,.2,1)'; });
   const zoomed = zoom > 1.01;
   $('pan').classList.toggle('on', zoomed); host.classList.toggle('zoomed', zoomed); $('zoomTip').hidden = !zoomed;
-  const h=$('host'); h.scrollLeft=cx*h.scrollWidth-h.clientWidth/2; h.scrollTop=lastZoom<=1.01?0:cy*h.scrollHeight-h.clientHeight/2; lastZoom=zoom;
+  host.scrollLeft=cx*host.scrollWidth-host.clientWidth/2; host.scrollTop=lastZoom<=1.01?0:cy*host.scrollHeight-host.clientHeight/2; lastZoom=zoom;
+}
+/* closed book sits in the middle of the table, not on one half */
+function centerClosed(){
+  if(!flip) return; const i=flip.getCurrentPageIndex(), last=flip.getPageCount()-1;
+  let s=0; if(landNow){ if(i===0) s=-curPw/2; else if(i>=last) s=curPw/2; }
+  $('flipWrap').style.transform = s ? `translateX(${s}px)` : 'none';
+}
+function onFlip(){ centerClosed(); updNum(); }
+function updNum(){
+  if(!flip) return; const i=flip.getCurrentPageIndex(), n=flip.getPageCount();
+  let l = toLogi(i); if(rtl && landNow && i>0 && i<n-1) l -= 1;
+  const off = (cur && cur.pdf && !cur.userCover) ? 1 : 0;
+  $('pgNum').textContent = l<=0 ? 'Cover' : l>=n-1 ? 'Back cover' : landNow ? `Pages ${l+off}–${l+1+off}` : `Page ${l+off}`;
 }
 { let p=null; const pan=$('pan'), h=$('host');
   pan.addEventListener('pointerdown', e=>{ p={x:e.clientX,y:e.clientY}; pan.setPointerCapture(e.pointerId); pan.style.cursor='grabbing'; });
@@ -382,33 +419,41 @@ function buildFlip(startAt){
   pan.addEventListener('pointerup', up); pan.addEventListener('pointercancel', up);
   pan.addEventListener('wheel', e=>{ h.scrollLeft+=e.deltaX; h.scrollTop+=e.deltaY; e.preventDefault(); }, {passive:false});
 }
-function updNum(){ if(!flip) return; const i=flip.getCurrentPageIndex(), n=flip.getPageCount(); $('pgNum').textContent = i===0 ? 'Cover' : `Page ${i} of ${n-1}`; }
+const freeUrls = () => { pageUrls.forEach(u=>URL.revokeObjectURL(u)); pageUrls=[]; };
+const canvasURL = cv => new Promise(r=>cv.toBlob(bl=>{ const u=URL.createObjectURL(bl); pageUrls.push(u); r(u); },'image/jpeg',.85));
+const imgPage = (src, cover) => `<div class="pg pim${cover?' cov':''}"${cover?' data-density="hard"':''}><img src="${src}" alt=""></div>`;
 
 $('readBtn').onclick = async () => {
   const b=cur; if(!b) return;
-  show('reader'); $('rdTitle').textContent=b.title; zoom=1;
+  show('reader'); $('rdTitle').textContent=b.title; zoom=1; rtl=isRtl(b); freeUrls();
+  $('prevBtn').textContent = rtl ? '‹ Next' : '‹ Prev'; $('nextBtn').textContent = rtl ? 'Prev ›' : 'Next ›';
+  $('prevBtn').setAttribute('aria-label', rtl ? 'Next page' : 'Previous page'); $('nextBtn').setAttribute('aria-label', rtl ? 'Previous page' : 'Next page');
   if(b.pdf){
-    kind='img'; pages=[]; $('loading').classList.add('on'); $('loadTx').textContent='';
+    pages=[]; $('loading').classList.add('on'); $('loadTx').textContent='';
     try{
-      const L=await loadPdfJs(); pdfDoc=await L.getDocument({data:await b.pdf.arrayBuffer()}).promise;
-      const LIMIT=Math.min(pdfDoc.numPages,60), tH=Math.min(1400,Math.round(innerHeight*2));
-      const first=await renderPage(pdfDoc,1,tH); pageAR=first.height/first.width;
-      pages.push(coverURL(b)||first.toDataURL('image/jpeg',.85));
-      for(let n=2;n<=LIMIT;n++){ $('loadTx').textContent=`Page ${n} of ${LIMIT}`; const cv=await renderPage(pdfDoc,n,tH); pages.push(cv.toDataURL('image/jpeg',.82)); }
-      if(pages.length%2) pages.push(pages[pages.length-1]);
+      const L=await loadPdfJs(); const doc=await L.getDocument({data:await b.pdf.arrayBuffer()}).promise;
+      const LIMIT=Math.min(doc.numPages,60), tH=Math.min(1400,Math.round(innerHeight*2));
+      const first=await renderPage(doc,1,tH); pageAR=first.height/first.width;
+      const cu=coverURL(b);
+      pages.push(imgPage(cu || await canvasURL(first), true));
+      if(b.userCover) pages.push(imgPage(await canvasURL(first)));
+      for(let n=2;n<=LIMIT;n++){ $('loadTx').textContent=`Page ${n} of ${LIMIT}`; pages.push(imgPage(await canvasURL(await renderPage(doc,n,tH)))); }
+      if(pages.length%2===0) pages.push(`<div class="pg pim"></div>`);
+      pages.push(`<div class="pg cov" data-density="hard"><div class="gen" style="background:${b.c}"></div></div>`);
       $('loading').classList.remove('on'); buildFlip(0);
-      if(pdfDoc.numPages>LIMIT) $('rdTitle').textContent=`${b.title} · test shows first ${LIMIT} pages`;
+      if(doc.numPages>LIMIT) $('rdTitle').textContent=`${b.title} · test shows first ${LIMIT} pages`;
     }catch(err){ $('loadTx').textContent='Could not open: '+err.message; }
-  } else { kind='html'; pageAR=1.5; pages=pagesHTML(b); buildFlip(0); }
+  } else { pageAR=1.5; pages=pagesHTML(b); buildFlip(0); }
 };
-$('closeBook').onclick = () => { if(flip){ try{flip.destroy();}catch(e){} flip=null; } $('flipWrap').innerHTML=''; if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); show('preview'); };
+$('closeBook').onclick = () => { if(flip){ try{flip.destroy();}catch(e){} flip=null; } $('flipWrap').innerHTML=''; $('flipWrap').style.transform='none'; freeUrls(); if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); show('preview'); };
 $('prevBtn').onclick = () => flip && flip.flipPrev();
 $('nextBtn').onclick = () => flip && flip.flipNext();
-$('zIn').onclick = () => { if(!flip) return; zoom=Math.min(3,+(zoom+.4).toFixed(2)); buildFlip(flip.getCurrentPageIndex()); };
-$('zOut').onclick = () => { if(!flip) return; zoom=Math.max(1,+(zoom-.4).toFixed(2)); buildFlip(flip.getCurrentPageIndex()); };
+const curLogical = () => flip ? toLogi(flip.getCurrentPageIndex()) : 0;
+$('zIn').onclick = () => { if(!flip) return; zoom=Math.min(3,+(zoom+.4).toFixed(2)); buildFlip(curLogical()); };
+$('zOut').onclick = () => { if(!flip) return; zoom=Math.max(1,+(zoom-.4).toFixed(2)); buildFlip(curLogical()); };
 $('fsBtn').onclick = async () => { try{ if(!document.fullscreenElement){ await document.documentElement.requestFullscreen(); try{ await screen.orientation.lock('landscape'); }catch(e){} } else await document.exitFullscreen(); }catch(e){} };
-let rt=0; addEventListener('resize', ()=>{ clearTimeout(rt); rt=setTimeout(()=>{ if($('reader').classList.contains('on') && flip) buildFlip(flip.getCurrentPageIndex()); },250); });
-addEventListener('keydown', e=>{ if(!$('reader').classList.contains('on')||!flip) return; if(e.key==='ArrowRight') flip.flipNext(); if(e.key==='ArrowLeft') flip.flipPrev(); });
+let rt=0; addEventListener('resize', ()=>{ clearTimeout(rt); rt=setTimeout(()=>{ if($('reader').classList.contains('on') && flip) buildFlip(curLogical()); },250); });
+addEventListener('keydown', e=>{ if(!$('reader').classList.contains('on')||!flip) return; if(e.key==='ArrowRight') flip.flipNext(); if(e.key==='ArrowLeft') flip.flipPrev(); /* arrows follow the screen, so they suit both directions */ });
 
 /* ---------- start ---------- */
 (async()=>{ db=await openDB(); mine=(await dbAll()).sort((a,b)=>b.id.localeCompare(a.id)); renderShelf(); })();
