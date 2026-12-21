@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Translator test</title></head>
+<body style="font:16px sans-serif;padding:16px">
+<button id="a">Test small model (en-mul)</button> <button id="g">Test online</button>
+<pre id="o" style="white-space:pre-wrap;font-size:18px"></pre>
+<script type="module">
+const o=document.getElementById('o'), log=t=>o.textContent+=t+'\n';
+const S=['It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife.','She opened the old letter with care.','Nobody knew where the key was hidden.','The garden was quiet in the early morning.'];
+document.getElementById('a').onclick=async()=>{
+  const { pipeline } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js');
+  let tot={}; const t0=performance.now();
+  const tr=await pipeline('translation','Xenova/opus-mt-en-mul',{dtype:'q8',progress_callback:p=>{ if(p.file&&p.total) tot[p.file]=p.total; }});
+  log('loaded MB '+Math.round(Object.values(tot).reduce((a,b)=>a+b,0)/1048576)+' in '+Math.round(performance.now()-t0)+'ms');
+  for(const s of S){ const t1=performance.now(); const r=await tr('>>urd<< '+s); log(r[0].translation_text+'   ('+Math.round(performance.now()-t1)+'ms)'); }
+};
+document.getElementById('g').onclick=async()=>{
+  try{ const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ur&dt=t&q='+encodeURIComponent(S[0])); const j=await r.json(); log('online: '+j[0].map(x=>x[0]).join('')); }catch(e){ log('online failed: '+e); }
+};
+</script></body></html>
