@@ -320,7 +320,7 @@ button{cursor:pointer}
 .trpg.en{border-radius:4px 0 0 4px;background:linear-gradient(90deg,#F3EBDA,#FBF6EC 8%,#FBF6EC 82%,#E6DAC3)}
 .trpg.ur{border-radius:0 4px 4px 0;background:linear-gradient(270deg,#EFF3E8,#F8FAF3 8%,#F8FAF3 82%,#DCE3D2)}
 .trpg.en img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
-.trtx{position:absolute;inset:8% 9% 11%;overflow:auto;font:400 13px/1.6 Literata,serif}.trtx p{margin:0 0 .7em;text-indent:1.2em}
+.trtx{position:absolute;inset:8% 9% 11%;overflow:auto;font:400 var(--efs,13px)/1.6 Literata,serif}.trtx p{margin:0 0 .7em;text-indent:1.2em}
 .urh{text-align:center;font:600 13px 'Noto Nastaliq Urdu',serif;color:#4A6646;padding-top:5%}
 .urbody{position:absolute;inset:11% 8% 11%;overflow:auto;font:400 var(--ufs,15px)/2.15 'Noto Nastaliq Urdu',serif;text-align:justify}
 .urbody p{margin:0 0 .6em}
@@ -328,7 +328,7 @@ button{cursor:pointer}
 .trno{position:absolute;left:0;right:0;bottom:3.5%;text-align:center;font:11px Inter,sans-serif;color:#8C7B6B}
 .trgate{direction:ltr;text-align:left;font-family:Inter,sans-serif;background:#fff;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 8px rgba(0,0,0,.08);margin:6px 0}
 .trgate b{font-size:14px}.trgate small{font-size:12px;color:#5C5148;line-height:1.4}
-.trgate button{height:42px;border:0;border-radius:12px;background:#2B2420;color:#fff;font-weight:600}
+.trgate button{font-size:14px;height:42px;border:0;border-radius:12px;background:#2B2420;color:#fff;font-weight:600}
 .bar2{height:8px;border-radius:4px;background:#EDE6DA;overflow:hidden}.bar2 i{display:block;height:100%;background:#5E7A5A;transition:width .3s}
 #ribbon{display:none}
 #reader.tediting .tedit{display:flex}
@@ -817,7 +817,7 @@ function buildFlip(startLogical){
   if(flip){ try{ flip.destroy(); }catch(e){} }
   const wrap=$('flipWrap'), el=document.createElement('div'); wrap.innerHTML=''; wrap.appendChild(el);
   wrap.style.width = (landscape ? pw*2 : pw) + 'px';
-  wrap.style.setProperty('--fs', (pw*0.062).toFixed(2) + 'px');
+  wrap.style.setProperty('--fs', (pw*0.052).toFixed(2) + 'px');
   wrap.style.transition='none';
   const holder=document.createElement('div'); holder.innerHTML=(rtl?[...pages].reverse():pages).join('');
   flip = new St.PageFlip(el,{width:pw,height:ph,size:'fixed',showCover:true,usePortrait:!landscape,maxShadowOpacity:.55,flippingTime:750,mobileScrollSupport:false,disableFlipByClick:true,startPage:toPhys(startLogical||0),drawShadow:true});
@@ -854,7 +854,7 @@ function updBm(){
   if(on){ const r=$('flipWrap').getBoundingClientRect(), hr=$('reader').getBoundingClientRect(); rb.style.left=(r.left-hr.left + r.width*(rtl?0.1:0.86))+'px'; rb.style.top=(r.top-hr.top-6)+'px'; }
   rb.hidden=!on;
 }
-function onFlip(){ if($('wordPop')&&!$('wordPop').hidden) closePop(); centerClosed(); updNum(); wantAround(curL()); edges(); if(bm){ bm.last=curL(); clearTimeout(bmT); bmT=setTimeout(()=>metaPut(bm),400); } setTimeout(updBm, 600); updBm(); }
+function onFlip(){ if($('wordPop')&&!$('wordPop').hidden) closePop(); setTimeout(autoOcr, 900); centerClosed(); updNum(); wantAround(curL()); edges(); if(bm){ bm.last=curL(); clearTimeout(bmT); bmT=setTimeout(()=>metaPut(bm),400); } setTimeout(updBm, 600); updBm(); }
 function toast(t){ const el=$('toast'); el.textContent=t; el.hidden=false; clearTimeout(el._t); el._t=setTimeout(()=>el.hidden=true,2200); }
 $('bmBtn').onclick = () => { if(!flip||!bm) return; const v=visibleMark(); if(v!==null){ bm.marks=bm.marks.filter(m=>m!==v); toast('Bookmark removed'); } else { bm.marks.push(curL()); bm.marks.sort((a,b)=>a-b); toast('Bookmarked · '+labelFor(curL())); } metaPut(bm); updBm(); if(!$('marks').hidden) showMarks(); };
 function showMarks(){
@@ -898,7 +898,7 @@ function wantAround(l){
 async function pump(){
   if(!lazy || lazy.busy) return; const L=lazy, n=L.want.shift(); if(!n) return;
   L.busy=true;
-  try{ if(!L.text.has(n)) L.text.set(n, await pdfWords(L.doc,n)); const cv=await renderPage(L.doc,n,L.tH); const u=await new Promise(r=>cv.toBlob(bl=>r(URL.createObjectURL(bl)),'image/jpeg',.85)); if(lazy===L){ L.imgs.set(n,u); fillPdf(n); } else URL.revokeObjectURL(u); }catch(e){}
+  try{ if(!L.text.has(n)) L.text.set(n, await pdfWords(L.doc,n)); const cv=await renderPage(L.doc,n,L.tH); const u=await new Promise(r=>cv.toBlob(bl=>r(URL.createObjectURL(bl)),'image/jpeg',.85)); if(lazy===L){ L.imgs.set(n,u); fillPdf(n); setTimeout(autoOcr, 300); } else URL.revokeObjectURL(u); }catch(e){}
   L.busy=false; if(lazy===L) pump();
 }
 const imgPage = (src, cover) => `<div class="pg pim${cover?' cov':''}"${cover?' data-density="hard"':''}><img src="${src}" alt=""></div>`;
@@ -930,7 +930,7 @@ $('readBtn').onclick = async () => {
     }catch(err){ $('loadTx').textContent='Could not open: '+err.message; }
   } else { pageAR=1.5; pages=pagesHTML(b); buildFlip(Math.min(startL, pages.length-1)); resumeMsg(); }
 };
-$('closeBook').onclick = () => { closePop(); $('trMenu').hidden=true; $('trView').hidden=true; trTok++; setTEdit(false); $('reader').classList.remove('bookonly'); if(lazy){ for(const u of lazy.imgs.values()) URL.revokeObjectURL(u); lazy=null; } if(bm){ bm.last=curL(); metaPut(bm); } $('ribbon').hidden=true; $('marks').hidden=true; if(flip){ try{flip.destroy();}catch(e){} flip=null; } $('flipWrap').innerHTML=''; $('flipWrap').style.transform='none'; freeUrls(); if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); show('preview'); };
+$('closeBook').onclick = () => { closePop(); ocrTold=false; $('trMenu').hidden=true; $('trView').hidden=true; trTok++; setTEdit(false); $('reader').classList.remove('bookonly'); if(lazy){ for(const u of lazy.imgs.values()) URL.revokeObjectURL(u); lazy=null; } if(bm){ bm.last=curL(); metaPut(bm); } $('ribbon').hidden=true; $('marks').hidden=true; if(flip){ try{flip.destroy();}catch(e){} flip=null; } $('flipWrap').innerHTML=''; $('flipWrap').style.transform='none'; freeUrls(); if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); show('preview'); };
 $('prevBtn').onclick = () => flip && flip.flipPrev();
 $('nextBtn').onclick = () => flip && flip.flipNext();
 const curLogical = () => flip ? toLogi(flip.getCurrentPageIndex()) : 0;
@@ -1012,6 +1012,16 @@ async function ocrPdfPage(n){
   const rec={words, ocr:true}; lazy.text.set(n,rec); fillPdf(n,true); return rec;
 }
 
+let ocrBusy=false, ocrTold=false;
+async function autoOcr(){
+  if(ocrBusy || !lazy || !cur || cur.rtl || !flip) return;
+  const l=curL(), list=[l, l+1, l+2, l+3].map(pdfOfLogical).filter(n=>{ const r=n&&lazy.text.get(n); return r && !r.words.length && !r.ocr; });
+  if(!list.length) return;
+  ocrBusy=true; const L=lazy;
+  if(!ocrTold){ ocrTold=true; toast('Scanned book: reading the words on these pages…'); }
+  try{ for(const n of list){ if(lazy!==L) break; await ocrPdfPage(n); } }catch(e){ }
+  ocrBusy=false;
+}
 /* ---------- on-device Urdu translator (NLLB-200, downloaded once) ---------- */
 const TR={state:'idle', worker:null, waits:new Map(), id:0, files:{}, ready:null, err:''};
 let trFlag=false; try{ trFlag=localStorage.getItem('urduTranslatorReady')==='1'; }catch(e){}
@@ -1121,7 +1131,7 @@ $('wordPop').addEventListener('click', async e=>{
   }, true);
   addEventListener('pointermove', e=>{ if(st && Math.hypot(e.clientX-st.x, e.clientY-st.y)>8){ clearTimeout(t); st=null; } });
   addEventListener('pointerup', ()=>{ clearTimeout(t); st=null; });
-  $('reader').addEventListener('pointerdown', e=>{ if(!$('wordPop').hidden && !e.target.closest('#wordPop') && !e.target.closest('.w')) closePop(); });
+  $('reader').addEventListener('pointerdown', e=>{ if(!$('trMenu').hidden && !e.target.closest('#trMenu,#trBtn')) $('trMenu').hidden=true; if(!$('wordPop').hidden && !e.target.closest('#wordPop') && !e.target.closest('.w')) closePop(); });
 }
 
 /* ---------- translate menu and side-by-side page ---------- */
@@ -1142,7 +1152,7 @@ function trLayout(){
   let w,h; if(land){ h=v.height-80; w=h/pageAR; if(w*2>v.width-24){ w=(v.width-24)/2; h=w*pageAR; } } else { w=Math.min(v.width-24, (v.height-90)/2/pageAR*1.0); h=(v.height-90)/2; }
   for(const el of [en,ur]){ el.style.width=Math.round(w)+'px'; el.style.height=Math.round(h)+'px'; }
   $('trBook').style.flexDirection = land ? 'row' : 'column';
-  ur.style.setProperty('--ufs', Math.max(12, w*0.045).toFixed(1)+'px');
+  ur.style.setProperty('--ufs', Math.max(12, w*0.034).toFixed(1)+'px'); en.style.setProperty('--efs', Math.max(11, w*0.032).toFixed(1)+'px');
 }
 async function renderTr(){
   const tok=++trTok, L=trL, en=$('trEn'), ur=$('trUr');
