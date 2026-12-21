@@ -230,7 +230,7 @@ button{cursor:pointer}
     <div id="vChips"></div>
     <input type="search" id="vSearch" placeholder="Search your words" aria-label="Search your words" autocomplete="off">
     <div id="vList"></div>
-    <p class="vcredit">Word meanings: English Wiktionary contributors, CC BY-SA 4.0 (via the Langle en-ur pack). Sentence translation: NLLB-200 by Meta, running on this phone.</p>
+    <p class="vcredit">Word meanings: English Wiktionary contributors, CC BY-SA 4.0 (via the Langle en-ur pack). Sentence translation: online (Google Translate) when there is internet; saved pages open offline.</p>
   </div>
   <div id="vCard" hidden></div>
 </section>
@@ -1024,7 +1024,23 @@ async function autoOcr(){
 }
 /* ---------- on-device Urdu translator (NLLB-200, downloaded once) ---------- */
 const TR={state:'idle', worker:null, waits:new Map(), id:0, files:{}, ready:null, err:''};
-let trFlag=false; try{ trFlag=localStorage.getItem('urduTranslatorReady')==='1'; }catch(e){}
+let trFlag=false, trCrashed=false;
+try{ trFlag=localStorage.getItem('urduTranslatorReady')==='1'; trCrashed=localStorage.getItem('urduTranslatorCrashed')==='1';
+  if(localStorage.getItem('urduTranslatorLoading')){ localStorage.removeItem('urduTranslatorLoading'); if(!trFlag){ trCrashed=true; localStorage.setItem('urduTranslatorCrashed','1'); } } }catch(e){}
+/* online translation: best quality, needs internet */
+async function onlineTr(text){
+  const ctrl=new AbortController(), t=setTimeout(()=>ctrl.abort(), 10000);
+  try{ const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ur&dt=t&q='+encodeURIComponent(text),{signal:ctrl.signal});
+    if(!r.ok) throw new Error('online translation is busy right now ('+r.status+')'); const j=await r.json(); return (j[0]||[]).map(x=>x&&x[0]||'').join('').trim(); }
+  finally{ clearTimeout(t); }
+}
+const needOffline = () => { const e=new Error('No internet right now'); e.code='offline'; return e; };
+/* translate one paragraph (list of sentences) to one Urdu string */
+async function translatePara(sents){
+  if(navigator.onLine!==false){ try{ return await onlineTr(sents.join(' ')); }catch(e){ if(!(trFlag && !trCrashed) && TR.state!=='ready') throw e; } }
+  if(TR.state==='ready' || (trFlag && !trCrashed)){ const out=await translateOffline(sents); return out.join(' '); }
+  throw needOffline();
+}
 function trProgress(){ let a=0,b=0; for(const f of Object.values(TR.files)){ a+=f.loaded||0; b+=f.total||0; } return b ? {pct:Math.round(a/b*100), mb:Math.round(b/1048576)} : {pct:0, mb:0}; }
 function loadTranslator(){
   if(TR.ready) return TR.ready;
@@ -1042,26 +1058,29 @@ self.onmessage=async e=>{ const m=e.data;
     TR.worker=w;
     w.onmessage=e=>{ const m=e.data;
       if(m.type==='progress'){ if(m.p.file && m.p.total) TR.files[m.p.file]={loaded:m.p.loaded,total:m.p.total}; trUpdateUI(); }
-      if(m.type==='ready'){ TR.state='ready'; try{ localStorage.setItem('urduTranslatorReady','1'); }catch(e){} trFlag=true; trUpdateUI(); res(); }
-      if(m.type==='fail'){ TR.state='failed'; TR.err=m.msg; TR.ready=null; w.terminate(); TR.worker=null; trUpdateUI(); rej(new Error(m.msg)); }
+      if(m.type==='ready'){ TR.state='ready'; try{ localStorage.setItem('urduTranslatorReady','1'); localStorage.removeItem('urduTranslatorLoading'); localStorage.removeItem('urduTranslatorCrashed'); }catch(e){} trFlag=true; trUpdateUI(); res(); }
+      if(m.type==='fail'){ try{ localStorage.removeItem('urduTranslatorLoading'); }catch(e){} TR.state='failed'; TR.err=m.msg; TR.ready=null; w.terminate(); TR.worker=null; trUpdateUI(); rej(new Error(m.msg)); }
       if(m.type==='done'||m.type==='err'){ const cb=TR.waits.get(m.id); TR.waits.delete(m.id); if(cb) m.type==='done'?cb.res(m.out):cb.rej(new Error(m.msg)); }
     };
     w.onerror=()=>{ TR.state='failed'; TR.err='the translator could not start here (it needs the installed app link and internet the first time)'; TR.ready=null; TR.worker=null; trUpdateUI(); rej(new Error(TR.err)); };
+    try{ localStorage.setItem('urduTranslatorLoading', String(Date.now())); }catch(e){}
     w.postMessage({type:'load'});
   });
   TR.ready.catch(()=>{});
   return TR.ready;
 }
-async function translate(texts){ await loadTranslator(); const id=++TR.id; return new Promise((res,rej)=>{ TR.waits.set(id,{res,rej}); TR.worker.postMessage({type:'tr',id,texts}); }); }
+async function translateOffline(texts){ await loadTranslator(); const id=++TR.id; return new Promise((res,rej)=>{ TR.waits.set(id,{res,rej}); TR.worker.postMessage({type:'tr',id,texts}); }); }
 /* small card shown wherever translation is needed but the translator is not on the phone yet */
 function trGateHTML(){
   if(TR.state==='loading'){ const p=trProgress(); return `<div class="trgate"><b>${trFlag?'Getting the translator ready…':'Downloading the Urdu translator…'}</b><div class="bar2"><i style="width:${p.pct}%"></i></div><small>${p.mb?`${p.pct}% of ${p.mb} MB`:'Starting…'} · keep this screen open</small></div>`; }
   if(TR.state==='failed') return `<div class="trgate"><b>Translator could not load</b><small>${esc(TR.err)}</small><button type="button" class="trdl">Try again</button></div>`;
-  return `<div class="trgate"><b>Urdu translator</b><small>Download it once (about 900 MB, Wi-Fi is best). After that it translates on this phone, even without internet.</small><button type="button" class="trdl">Download translator</button></div>`;
+  if(trCrashed) return `<div class="trgate"><b>No internet right now</b><small>Translation needs internet. Pages you translated before are saved and open without internet. (The offline translator is too big for this phone.)</small></div>`;
+  return `<div class="trgate"><b>No internet right now</b><small>Translation needs internet. Pages you translated before are saved and open without internet.</small><small>Optional: an offline translator (about 870 MB). It works on computers and strong Android phones, but is usually too big for iPhone.</small><button type="button" class="trdl">Download offline translator</button></div>`;
 }
 let trUIhook=null;
 function trUpdateUI(){ document.querySelectorAll('.trgate-slot').forEach(el=>el.innerHTML = TR.state==='ready' ? '' : trGateHTML()); if(TR.state==='ready' && trUIhook) { const f=trUIhook; trUIhook=null; f(); } }
 document.addEventListener('click', e=>{ if(e.target.closest('.trdl')){ loadTranslator().catch(()=>{}); trUpdateUI(); } });
+addEventListener('online', ()=>{ if(trUIhook){ const f=trUIhook; trUIhook=null; f(); } });
 
 /* ---------- Word Vault data ---------- */
 let vault=null;
@@ -1112,9 +1131,11 @@ $('wordPop').addEventListener('click', async e=>{
     const btn=e.target.closest('[data-wp]'); btn.textContent='In Word Vault ✓'; btn.disabled=true; toast('Saved to Word Vault');
   }
   if(a==='tr'){
-    const slot=$('wpTr'); const go=async()=>{ slot.innerHTML='<small>Translating…</small>'; placePop(popWord.rect); try{ const [u]=await translate([popWord.sentence]); slot.innerHTML=`<div class="wp-t ur" lang="ur">${esc(u)}</div>`; if(popWord.info===null && $('wordPop').querySelector('[data-wp=save]:not([disabled])')) popWord.sentenceUr=u; }catch(err){ slot.innerHTML=`<small>Could not translate: ${esc(err.message)}</small>`; } placePop(popWord.rect); };
-    if(TR.state==='ready' || trFlag){ go(); return; }
-    slot.innerHTML='<div class="trgate-slot"></div>'; trUIhook=go; trUpdateUI(); placePop(popWord.rect);
+    const slot=$('wpTr'); const go=async()=>{ slot.innerHTML='<small>Translating…</small>'; placePop(popWord.rect);
+      try{ const u=await translatePara([popWord.sentence]); slot.innerHTML=`<div class="wp-t ur" lang="ur">${esc(u)}</div>`; }
+      catch(err){ if(err.code==='offline'){ slot.innerHTML='<div class="trgate-slot"></div>'; trUIhook=go; trUpdateUI(); } else slot.innerHTML=`<small>Could not translate: ${esc(err.message)}</small>`; }
+      placePop(popWord.rect); };
+    go();
   }
 });
 { let t=0, st=null;
@@ -1186,15 +1207,15 @@ async function renderTr(){
     body.innerHTML=paras.map((p,i)=>`<p data-p="${i}"><span class="urwait" dir="ltr">…</span></p>`).join('');
     const result=[];
     for(let i=0;i<paras.length;i++){
-      const out=[];
-      for(const sen of paras[i]){ if(tok!==trTok) return; try{ const [u]=await translate([sen]); out.push(u); }catch(err){ body.innerHTML=`<p class="urwait" dir="ltr">Could not translate: ${esc(err.message)}</p>`; return; }
-        const el=body.querySelector(`[data-p="${i}"]`); if(el) el.textContent=out.join(' '); }
-      result.push(out);
+      if(tok!==trTok) return;
+      let u;
+      try{ u=await translatePara(paras[i]); }
+      catch(err){ if(tok!==trTok) return; if(err.code==='offline'){ body.innerHTML='<div class="trgate-slot"></div>'; trUIhook=run; trUpdateUI(); } else body.innerHTML=`<p class="urwait" dir="ltr">Could not translate: ${esc(err.message)}. Check the internet and tap › then ‹ to try again.</p>`; return; }
+      const el=body.querySelector(`[data-p="${i}"]`); if(el) el.textContent=u; result.push([u]);
     }
-    metaPut({id:ck, paras:result});
+    if(tok===trTok) metaPut({id:ck, paras:result});
   };
-  if(TR.state==='ready' || trFlag){ if(TR.state!=='ready'){ body.innerHTML='<div class="trgate-slot"></div>'; trUIhook=run; loadTranslator().catch(()=>{}); trUpdateUI(); } else run(); return; }
-  body.innerHTML='<div class="trgate-slot"></div>'; trUIhook=run; trUpdateUI();
+  run();
 }
 
 /* ---------- Word Vault screen ---------- */
